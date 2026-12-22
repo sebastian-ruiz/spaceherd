@@ -21,7 +21,12 @@
    - Needed on Linux: turn off WebKit's `WebLocksAPI` setting. Otherwise webviews kill the page (WebKit bug 322329, fixed upstream in October).
    - Close a view by navigating it to a blank page first; its extension host then stops at once.
    - Still open: on Linux, pasting text from other apps failed, notebook output didn't show, and extension installs are unproven (network timeouts). On both: dragging files out, IME and memory (0.6-1.1 GB per view on macOS). Wayland and a real GPU on Linux.
-2. **Prove the terminal on both.** herdr in a GhosttyKit surface in Swift, and in a patched GTK build beside an empty pane. Check typing, IME, mouse, Shift+Enter and Kitty graphics.
+2. **Prove the terminal: macOS passes, Linux not started** (tested 22 Dec 2026 with Ghostty 1.4.0, unmodified, and herdr 0.9.5).
+   - herdr runs in a GhosttyKit surface in our own Swift window. Typing, Shift+Enter, Ctrl and Alt keys, paste, clicks, wheel, resizing, composed text and Kitty images all work. The app used 69 MB and almost no CPU when idle.
+   - Building needs Zig 0.17 and Xcode's separate Metal Toolchain download (705 MB); the library takes about 90 seconds.
+   - herdr holds the mouse, so Cmd+click on a link has to be handled by us, as the Electron app does now. Cmd+Shift+click already works for plain URLs.
+   - Images need `kitty_graphics = true` in herdr's config; it is off by default.
+   - Still open: a real input method (composed text was simulated) and trackpad scrolling. On Linux: herdr in a patched GTK build beside an empty pane.
 3. **Shared core, with tests.** Port the logic and compare its behavior with the current JavaScript.
 4. **macOS app.** Window, divider, focus, menus, views per space, shortcuts, links, drops, notifications, Dock badge.
 5. **Linux app.** The same features, on Wayland and X11.
