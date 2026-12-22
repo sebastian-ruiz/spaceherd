@@ -1,0 +1,6 @@
+<script>
+const say=m=>parent.postMessage(m,'*');
+(async()=>{try{say('start '+isSecureContext);const r=await navigator.serviceWorker.register('sw.js'+location.search);say('registered');await navigator.serviceWorker.ready;say('ready');
+if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));say('controlled');
+say('fetch '+await (await fetch('virtual.txt')).text())}catch(e){say('ERR '+e)}})()
+</script>

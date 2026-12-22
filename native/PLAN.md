@@ -1,0 +1,46 @@
+# Native spaceherd for macOS and Linux, built the way Ghostty is
+
+**Goal:** native apps with herdr in Ghostty's own terminal on the left and VS Code in a web view on the right, doing what the Electron app does now.
+
+## How Ghostty does it
+- One shared Zig core (terminal, fonts, renderer, pty) and a separate native app per system.
+- **macOS:** the core is built as a library, and a Swift/AppKit app (about 34,000 lines) uses it.
+- **Linux:** a GTK4/libadwaita app in Zig (about 27,000 lines) is compiled together with the core. There is no Linux library: the embedding API only accepts Mac and iOS views, and the GTK terminal widget depends on Ghostty's own application class.
+
+## Approach
+- **Shared core in Zig, `core/`:** config and state, herdr client, machines (SSH, `serve-web`), space switching, link and drop parsing. Swift calls it through a small C API; the Linux app imports it directly. Same `config.json` and `state.json` as today.
+- **macOS, `macos/`:** our own Swift app embedding GhosttyKit, with adapted surface code from Ghostty's app (MIT). VS Code runs in WKWebView.
+- **Linux, `linux/`:** a small patch set on Ghostty's GTK app: one window with one terminal, our divider and VS Code pane, and tabs and splits off. It has its own name and app ID.
+- Pin both to one Ghostty release (1.4.0) and upgrade on purpose. The Electron app stays releasable until each native app replaces it.
+
+## Steps
+1. **Prove VS Code in WebKit: macOS passes, Linux passes with gaps** (tested 22 Dec 2026 with VS Code 1.151.1, unmodified).
+   - macOS 15.7 (WKWebView): editing, shortcuts, clipboard, themes, Marketplace, previews, notebooks and saved settings work. Loads in about 2 s, switches between four live views in 25-84 ms.
+   - Needed on macOS 15: a small injected script, because its WebKit lacks the CSS anchor positioning VS Code uses to place webviews. Safari 26 has a related open bug (vscode #332765), so test macOS 26 too.
+   - Linux (WebKitGTK 2.52.6, Ubuntu 26.04, X11 in a container): editing, themes, previews and view switching (63-72 ms) work. The 2024 blank editor did not appear.
+   - Needed on Linux: turn off WebKit's `WebLocksAPI` setting. Otherwise webviews kill the page (WebKit bug 322329, fixed upstream in October).
+   - Close a view by navigating it to a blank page first; its extension host then stops at once.
+   - Still open: on Linux, pasting text from other apps failed, notebook output didn't show, and extension installs are unproven (network timeouts). On both: dragging files out, IME and memory (0.6-1.1 GB per view on macOS). Wayland and a real GPU on Linux.
+2. **Prove the terminal on both.** herdr in a GhosttyKit surface in Swift, and in a patched GTK build beside an empty pane. Check typing, IME, mouse, Shift+Enter and Kitty graphics.
+3. **Shared core, with tests.** Port the logic and compare its behavior with the current JavaScript.
+4. **macOS app.** Window, divider, focus, menus, views per space, shortcuts, links, drops, notifications, Dock badge.
+5. **Linux app.** The same features, on Wayland and X11.
+6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it.
+
+## Risks
+- **WebKitGTK is still the weaker side.** Close the Linux gaps in step 1 on a real desktop before building the Linux app.
+- **VS Code updates can break WebKit.** Microsoft tests VS Code for the web with WebKit, but webview bugs still get through. Run our step 1 checks against each new VS Code version.
+- **Keep Microsoft's VS Code server.** Open-source builds (code-server, openvscode-server) could be patched by us, but can't use Microsoft's Marketplace or extensions such as Remote SSH.
+- **If WebKit fails:** embed Chromium (CEF), on Linux only if macOS passes. That adds a large download, and fitting it into GTK4 on Wayland is hard, so it gets its own test first. Otherwise that system stays on Electron.
+- **Tauri doesn't avoid this:** its stable version uses the same WebKit views, with GTK 3 on Linux, which can't share a process with Ghostty's GTK 4. Its Chromium runtime is still alpha; look at it again only if we need Chromium.
+- **Newer Linux only:** Ghostty's current code needs GTK 4.18 and libadwaita 1.7, which rules out Ubuntu 24.04's own packages. Flatpak would avoid that, but its sandbox complicates running `herdr`, `ssh` and `code`.
+- **Upkeep:** Ghostty's internals change between releases, and Zig is not yet 1.0. Expect work at each upgrade, mostly in the Linux patches.
+- VS Code state kept in Electron's browser storage won't carry over.
+
+## Done when
+Every README feature works natively on both systems, and both have been used daily without going back.
+
+## Open questions
+- Which Linux distributions and versions to support, and whether dropping Ubuntu 24.04 is acceptable.
+- If VS Code fails in WebKitGTK: Chromium, or stay on Electron on Linux.
+- Whether to read the user's own Ghostty config (fonts, theme, keys).
