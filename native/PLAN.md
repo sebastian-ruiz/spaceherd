@@ -30,12 +30,16 @@
    - Still open: a real input method (composed text was simulated) and trackpad scrolling.
    - Linux: herdr and VS Code run side by side in Ghostty's GTK app with a small patch, on X11 and Wayland (Ubuntu 26.04, ARM64 container, no GPU). Keys, mouse, paste, Kitty images, focus, divider and VS Code previews work.
    - Ghostty's window-wide shortcuts beat VS Code's, so the patch removes them; the terminal still handles its own. Ctrl+Enter must be unbound.
+   - Ubuntu 24.04 passes the same tests on X11 and Wayland, with seven newer libraries of our own beside the app ([`ubuntu-24.04/`](ubuntu-24.04/README.md)).
    - Building on Linux needs blueprint-compiler 0.20 (Ubuntu 26.04 has 0.19) and the system's font libraries; Ghostty's bundled copy clashes with GTK's.
    - Still open on Linux: a real desktop with a GPU, including idle CPU with VS Code's Welcome page open, x86-64, and a real input method.
-3. **Shared core, with tests.** Port the logic and compare its behavior with the current JavaScript.
+3. **Shared core, with tests: done** (22 Dec 2026, in [`core/`](../core/README.md)).
+   - Space switching, folders, links, drops, shortcuts, alerts, saved machines, SSH, VS Code's servers and the `code` command, in Zig with a C interface for Swift.
+   - The same inputs give the same results as the JavaScript: 8,425 cases, and thousands of random sessions of 30 steps. A live test runs it against real herdr servers with stand-ins for SSH and VS Code, on macOS and Ubuntu 24.04.
+   - Still open: a real SSH machine, which the live test only imitates. What runs inside VS Code's pages (user settings, Quick Open) and updates belong to the apps, so to steps 4 to 6.
 4. **macOS app.** Window, divider, focus, menus, views per space, shortcuts, links, drops, notifications, Dock badge.
 5. **Linux app.** The same features, on Wayland and X11.
-6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it.
+6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it. The `.deb` supports Ubuntu 24.04 and later, and carries our own GTK in `/opt/spaceherd`.
 
 ## Risks
 - **WebKitGTK is still the weaker side.** Try the test build on a real desktop with a GPU before building the Linux app.
@@ -43,7 +47,7 @@
 - **Keep Microsoft's VS Code server.** Open-source builds (code-server, openvscode-server) could be patched by us, but can't use Microsoft's Marketplace or extensions such as Remote SSH.
 - **If WebKit fails:** embed Chromium (CEF), on Linux only if macOS passes. That adds a large download, and fitting it into GTK4 on Wayland is hard, so it gets its own test first. Otherwise that system stays on Electron.
 - **Tauri doesn't avoid this:** its stable version uses the same WebKit views, with GTK 3 on Linux, which can't share a process with Ghostty's GTK 4. Its Chromium runtime is still alpha; look at it again only if we need Chromium.
-- **Newer Linux only:** Ghostty's current code needs GTK 4.18 and libadwaita 1.7, which rules out Ubuntu 24.04's own packages. Flatpak would avoid that, but its sandbox complicates running `herdr`, `ssh` and `code`.
+- **Our own GTK on Ubuntu 24.04:** Ghostty needs GTK 4.18 and libadwaita 1.7, so we ship those and what they need: Pango, HarfBuzz, cairo, libwayland and gtk4-layer-shell, about 30 MB before compression. WebKitGTK and GLib stay Ubuntu's. We have to release fixes for our seven ourselves, and test again when Ubuntu updates WebKitGTK.
 - **Upkeep:** Ghostty's internals change between releases, and Zig is not yet 1.0. Expect work at each upgrade, mostly in the Linux patches.
 - VS Code state kept in Electron's browser storage won't carry over.
 
@@ -51,6 +55,6 @@
 Every README feature works natively on both systems, and both have been used daily without going back.
 
 ## Open questions
-- Which Linux distributions and versions to support, and whether dropping Ubuntu 24.04 is acceptable.
+- Which Linux distributions to support besides Ubuntu 24.04 and later.
 - If VS Code fails in WebKitGTK: Chromium, or stay on Electron on Linux.
 - Whether to read the user's own Ghostty config (fonts, theme, keys).

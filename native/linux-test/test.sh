@@ -1,6 +1,7 @@
 #!/bin/bash
 # In the container: starts VS Code's server, then runs both tests on X11 and Wayland.
-export PYTHONDONTWRITEBYTECODE=1; mkdir -p ~/project; cd ~/project; printf '# Hello\n\nSome *markdown* text.\n' > README.md; printf 'console.log(1);\n' > index.js
+export PYTHONDONTWRITEBYTECODE=1; rm -rf /tmp/{cfg,st,ca,da}[12][12] # VS Code remembers a file was last a preview
+mkdir -p ~/project; cd ~/project; printf '# Hello\n\nSome *markdown* text.\n' > README.md; printf 'console.log(1);\n' > index.js
 [ -s ~/token ] || (umask 077; head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n' > ~/token)
 code serve-web --host 127.0.0.1 --port 47990 --connection-token-file ~/token --accept-server-license-terms --server-data-dir ~/server >/dev/null 2>&1 & srv=$!
 export SPACEHERD_URL="http://127.0.0.1:47990/?tkn=$(cat ~/token)&folder=$HOME/project"
