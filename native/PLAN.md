@@ -14,26 +14,31 @@
 - Pin both to one Ghostty release (1.4.0) and upgrade on purpose. The Electron app stays releasable until each native app replaces it.
 
 ## Steps
-1. **Prove VS Code in WebKit: macOS passes, Linux passes with gaps** (tested 22 Dec 2026 with VS Code 1.151.1, unmodified).
+1. **Prove VS Code in WebKit: passes on both** (tested 22 Dec 2026 with VS Code 1.151.1, unmodified).
    - macOS 15.7 (WKWebView): editing, shortcuts, clipboard, themes, Marketplace, previews, notebooks and saved settings work. Loads in about 2 s, switches between four live views in 25-84 ms.
    - Needed on macOS 15: a small injected script, because its WebKit lacks the CSS anchor positioning VS Code uses to place webviews. Safari 26 has a related open bug (vscode #332765), so test macOS 26 too.
    - Linux (WebKitGTK 2.52.6, Ubuntu 26.04, X11 in a container): editing, themes, previews and view switching (63-72 ms) work. The 2024 blank editor did not appear.
-   - Needed on Linux: turn off WebKit's `WebLocksAPI` setting. Otherwise webviews kill the page (WebKit bug 322329, fixed upstream in October).
+   - Needed on Linux: create the view with WebKit's `WebLocksAPI` setting off; changing it later isn't enough. Otherwise webviews kill the page (WebKit bug 322329, fixed upstream in October). Also a small injected script for pastes from apps that offer text only as `UTF8_STRING` or `text/plain;charset=utf-8`.
    - Close a view by navigating it to a blank page first; its extension host then stops at once.
-   - Still open: on Linux, pasting text from other apps failed, notebook output didn't show, and extension installs are unproven (network timeouts). On both: dragging files out, IME and memory (0.6-1.1 GB per view on macOS). Wayland and a real GPU on Linux.
-2. **Prove the terminal: macOS passes, Linux not started** (tested 22 Dec 2026 with Ghostty 1.4.0, unmodified, and herdr 0.9.5).
+   - Extension installs and notebook output work on Linux too (output stays hidden until the folder is trusted, as VS Code intends).
+   - Still open on both: dragging files out, IME and memory (0.6-1.1 GB per view on macOS). A real GPU on Linux.
+2. **Prove the terminal: passes on both** (tested 22 Dec 2026 with Ghostty 1.4.0, unmodified, and herdr 0.9.5).
    - herdr runs in a GhosttyKit surface in our own Swift window. Typing, Shift+Enter, Ctrl and Alt keys, paste, clicks, wheel, resizing, composed text and Kitty images all work. The app used 69 MB and almost no CPU when idle.
    - Building needs Zig 0.17 and Xcode's separate Metal Toolchain download (705 MB); the library takes about 90 seconds.
    - herdr holds the mouse, so Cmd+click on a link has to be handled by us, as the Electron app does now. Cmd+Shift+click already works for plain URLs.
    - Images need `kitty_graphics = true` in herdr's config; it is off by default.
-   - Still open: a real input method (composed text was simulated) and trackpad scrolling. On Linux: herdr in a patched GTK build beside an empty pane.
+   - Still open: a real input method (composed text was simulated) and trackpad scrolling.
+   - Linux: herdr and VS Code run side by side in Ghostty's GTK app with a small patch, on X11 and Wayland (Ubuntu 26.04, ARM64 container, no GPU). Keys, mouse, paste, Kitty images, focus, divider and VS Code previews work.
+   - Ghostty's window-wide shortcuts beat VS Code's, so the patch removes them; the terminal still handles its own. Ctrl+Enter must be unbound.
+   - Building on Linux needs blueprint-compiler 0.20 (Ubuntu 26.04 has 0.19) and the system's font libraries; Ghostty's bundled copy clashes with GTK's.
+   - Still open on Linux: a real desktop with a GPU, including idle CPU with VS Code's Welcome page open, x86-64, and a real input method.
 3. **Shared core, with tests.** Port the logic and compare its behavior with the current JavaScript.
 4. **macOS app.** Window, divider, focus, menus, views per space, shortcuts, links, drops, notifications, Dock badge.
 5. **Linux app.** The same features, on Wayland and X11.
 6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it.
 
 ## Risks
-- **WebKitGTK is still the weaker side.** Close the Linux gaps in step 1 on a real desktop before building the Linux app.
+- **WebKitGTK is still the weaker side.** Try the test build on a real desktop with a GPU before building the Linux app.
 - **VS Code updates can break WebKit.** Microsoft tests VS Code for the web with WebKit, but webview bugs still get through. Run our step 1 checks against each new VS Code version.
 - **Keep Microsoft's VS Code server.** Open-source builds (code-server, openvscode-server) could be patched by us, but can't use Microsoft's Marketplace or extensions such as Remote SSH.
 - **If WebKit fails:** embed Chromium (CEF), on Linux only if macOS passes. That adds a large download, and fitting it into GTK4 on Wayland is hard, so it gets its own test first. Otherwise that system stays on Electron.

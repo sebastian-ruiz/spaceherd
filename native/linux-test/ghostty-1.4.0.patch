@@ -1,0 +1,235 @@
+diff --git a/src/apprt/gtk/class/application.zig b/src/apprt/gtk/class/application.zig
+index 08d5d7c..50622db 100644
+--- a/src/apprt/gtk/class/application.zig
++++ b/src/apprt/gtk/class/application.zig
+@@ -733,9 +733,8 @@ pub const Application = extern struct {
+             .move_tab => return Action.moveTab(target, value),
+             .move_tab_to_new_window => return Action.moveTabToNewWindow(target),
+ 
+-            .new_split => return Action.newSplit(target, value),
+-
+-            .new_tab => return Action.newTab(target, .none),
++            // Spaceherd: herdr has its own tabs and splits.
++            .new_split, .new_tab => return false,
+ 
+             .new_window => try Action.newWindow(
+                 self,
+@@ -1208,6 +1207,10 @@ pub const Application = extern struct {
+         const zero = [_:null]?[*:0]const u8{};
+         gtk_app.setAccelsForAction(gtk_action, &zero);
+ 
++        // Spaceherd: window-wide shortcuts would take keys from VS Code. The
++        // terminal still handles its own keybinds when it has focus.
++        if (@import("../spaceherd.zig").no_window_shortcuts) return;
++
+         const config = self.private().config.get();
+         const trigger = config.keybind.set.getTrigger(action) orelse return;
+         var buf: [1024]u8 = undefined;
+diff --git a/src/apprt/gtk/class/window.zig b/src/apprt/gtk/class/window.zig
+index fe27453..eca9c0a 100644
+--- a/src/apprt/gtk/class/window.zig
++++ b/src/apprt/gtk/class/window.zig
+@@ -300,6 +300,7 @@ pub const Window = extern struct {
+         tab_view: *adw.TabView,
+         toolbar: *adw.ToolbarView,
+         toast_overlay: *adw.ToastOverlay,
++        vscode_pane: *adw.Bin,
+ 
+         pub var offset: c_int = 0;
+     };
+@@ -360,6 +361,9 @@ pub const Window = extern struct {
+         // because its dependent on the build config.
+         self.as(gtk.Window).setIconName(build_config.bundle_id);
+ 
++        // Spaceherd: VS Code beside the terminal.
++        if (@import("../spaceherd.zig").newPane()) |view| priv.vscode_pane.setChild(view);
++
+         // Initialize our actions
+         self.initActionMap();
+ 
+@@ -2344,6 +2348,7 @@ pub const Window = extern struct {
+             class.bindTemplateChildPrivate("tab_view", .{});
+             class.bindTemplateChildPrivate("toolbar", .{});
+             class.bindTemplateChildPrivate("toast_overlay", .{});
++            class.bindTemplateChildPrivate("vscode_pane", .{});
+ 
+             // Template Callbacks
+             class.bindTemplateCallback("realize", &windowRealize);
+diff --git a/src/apprt/gtk/spaceherd-paste.js b/src/apprt/gtk/spaceherd-paste.js
+new file mode 100644
+index 0000000..35044b3
+--- /dev/null
++++ b/src/apprt/gtk/spaceherd-paste.js
+@@ -0,0 +1,13 @@
++// When another app offers text only as UTF8_STRING or text/plain;charset=utf-8,
++// WebKitGTK fires paste with the text but empty types and items, and VS Code
++// ignores it. Send the same paste again with the type filled in.
++window.addEventListener('paste', (e) => {
++  const text = e.isTrusted && !e.clipboardData.types.length && e.clipboardData.getData('text/plain');
++  if (!text) return;
++  e.preventDefault();
++  e.stopImmediatePropagation();
++  const clipboardData = new DataTransfer();
++  clipboardData.setData('text/plain', text);
++  const again = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true, composed: true });
++  if (e.target.dispatchEvent(again)) document.execCommand('insertText', false, text);
++}, true);
+diff --git a/src/apprt/gtk/spaceherd.zig b/src/apprt/gtk/spaceherd.zig
+new file mode 100644
+index 0000000..19fdad5
+--- /dev/null
++++ b/src/apprt/gtk/spaceherd.zig
+@@ -0,0 +1,64 @@
++//! Spaceherd's right-hand pane: VS Code's web page in WebKitGTK.
++const std = @import("std");
++const gtk = @import("gtk");
++
++pub const no_window_shortcuts = true;
++
++const WebView = opaque {};
++const Settings = opaque {};
++const FeatureList = opaque {};
++const Feature = opaque {};
++extern fn webkit_web_view_get_type() usize;
++extern fn webkit_settings_new() *Settings;
++extern fn g_object_new(usize, ?[*:0]const u8, ...) *anyopaque;
++extern fn g_object_unref(*anyopaque) void;
++extern fn g_signal_connect_data(*anyopaque, [*:0]const u8, *const anyopaque, ?*anyopaque, ?*const anyopaque, c_int) c_ulong;
++const ContentManager = opaque {};
++const UserScript = opaque {};
++extern fn webkit_web_view_get_user_content_manager(*WebView) *ContentManager;
++extern fn webkit_user_content_manager_add_script(*ContentManager, *UserScript) void;
++extern fn webkit_user_script_new([*:0]const u8, c_int, c_int, ?*const anyopaque, ?*const anyopaque) *UserScript;
++extern fn webkit_user_script_unref(*UserScript) void;
++extern fn webkit_web_view_load_uri(*WebView, [*:0]const u8) void;
++extern fn webkit_settings_set_enable_write_console_messages_to_stdout(*Settings, c_int) void;
++extern fn webkit_settings_set_javascript_can_access_clipboard(*Settings, c_int) void;
++extern fn webkit_settings_get_all_features() *FeatureList;
++extern fn webkit_settings_set_feature_enabled(*Settings, *Feature, c_int) void;
++extern fn webkit_feature_list_get_length(*FeatureList) usize;
++extern fn webkit_feature_list_get(*FeatureList, usize) *Feature;
++extern fn webkit_feature_list_unref(*FeatureList) void;
++extern fn webkit_feature_get_identifier(*Feature) [*:0]const u8;
++
++fn terminated(_: *WebView, reason: c_int, _: ?*anyopaque) callconv(.c) void {
++    std.log.scoped(.spaceherd).warn("VS Code page ended, reason={}", .{reason});
++}
++
++/// Create the web view for the URL in SPACEHERD_URL, or null for an empty pane.
++pub fn newPane() ?*gtk.Widget {
++    const url = std.c.getenv("SPACEHERD_URL") orelse return null;
++    const settings = webkit_settings_new();
++    defer g_object_unref(settings);
++    webkit_settings_set_enable_write_console_messages_to_stdout(settings, 1);
++    webkit_settings_set_javascript_can_access_clipboard(settings, 1);
++
++    // WebKitGTK 2.52 kills pages whose webviews use Web Locks (WebKit bug 322329).
++    const features = webkit_settings_get_all_features();
++    defer webkit_feature_list_unref(features);
++    for (0..webkit_feature_list_get_length(features)) |i| {
++        const feature = webkit_feature_list_get(features, i);
++        if (std.mem.eql(u8, std.mem.span(webkit_feature_get_identifier(feature)), "WebLocksAPI"))
++            webkit_settings_set_feature_enabled(settings, feature, 0);
++    }
++
++    // Pass the settings at creation: changed later, the page still crashes.
++    const view: *WebView = @ptrCast(@alignCast(g_object_new(webkit_web_view_get_type(), "settings", settings, @as(?*anyopaque, null))));
++    _ = g_signal_connect_data(view, "web-process-terminated", &terminated, null, null, 0);
++
++    // All frames (0), before the page's own scripts (0).
++    const script = webkit_user_script_new(@embedFile("spaceherd-paste.js"), 0, 0, null, null);
++    defer webkit_user_script_unref(script);
++    webkit_user_content_manager_add_script(webkit_web_view_get_user_content_manager(view), script);
++
++    webkit_web_view_load_uri(view, url);
++    return @ptrCast(@alignCast(view));
++}
+diff --git a/src/apprt/gtk/ui/1.4/window.blp b/src/apprt/gtk/ui/1.4/window.blp
+index 5e6eaa8..7701d7e 100644
+--- a/src/apprt/gtk/ui/1.4/window.blp
++++ b/src/apprt/gtk/ui/1.4/window.blp
+@@ -54,27 +54,8 @@ template $GhosttyWindow: Adw.ApplicationWindow {
+             ) as <string>;
+         };
+ 
+-        [start]
+-        Adw.SplitButton {
+-          clicked => $new_tab();
+-          icon-name: "tab-new-symbolic";
+-          tooltip-text: _("New Tab");
+-          dropdown-tooltip: _("New Split");
+-          menu-model: split_menu;
+-          can-focus: false;
+-          focus-on-click: false;
+-        }
+-
+         [end]
+         Gtk.Box {
+-          Gtk.ToggleButton {
+-            icon-name: "view-grid-symbolic";
+-            tooltip-text: _("View Open Tabs");
+-            active: bind tab_overview.open bidirectional;
+-            can-focus: false;
+-            focus-on-click: false;
+-          }
+-
+           Gtk.MenuButton {
+             notify::active => $notify_menu_active();
+             icon-name: "open-menu-symbolic";
+@@ -159,18 +140,30 @@ template $GhosttyWindow: Adw.ApplicationWindow {
+           visible: bind template.debug;
+         }
+ 
+-        Adw.ToastOverlay toast_overlay {
+-          Adw.TabView tab_view {
+-            notify::n-pages => $notify_n_pages();
+-            notify::selected-page => $notify_selected_page();
+-            close-page => $close_page();
+-            page-attached => $page_attached();
+-            page-detached => $page_detached();
+-            create-window => $tab_create_window();
+-            setup-menu => $setup_tab_menu();
+-            menu-model: tab_context_menu;
+-            shortcuts: none;
+-          }
++        Gtk.Paned split {
++          position: 600;
++          resize-start-child: false;
++          shrink-start-child: false;
++          shrink-end-child: false;
++          vexpand: true;
++
++          start-child: Adw.ToastOverlay toast_overlay {
++            Adw.TabView tab_view {
++              notify::n-pages => $notify_n_pages();
++              notify::selected-page => $notify_selected_page();
++              close-page => $close_page();
++              page-attached => $page_attached();
++              page-detached => $page_detached();
++              create-window => $tab_create_window();
++              setup-menu => $setup_tab_menu();
++              menu-model: tab_context_menu;
++              shortcuts: none;
++            }
++          };
++
++          end-child: Adw.Bin vscode_pane {
++            hexpand: true;
++          };
+         }
+       }
+     }
+diff --git a/src/build/SharedDeps.zig b/src/build/SharedDeps.zig
+index 8f4e239..376ba7a 100644
+--- a/src/build/SharedDeps.zig
++++ b/src/build/SharedDeps.zig
+@@ -738,6 +738,9 @@ fn addGtk(
+         .link_system_libs = &.{"gtk4"},
+     });
+ 
++    // Spaceherd: VS Code's web view.
++    step.root_module.linkSystemLibrary("webkitgtk-6.0", .{});
++
+     // Adwaita C translation
+     try translate_c.addImportToModule(b, "adw_c", step.root_module, .{
+         .source = .{ .includes = .{ .files = &.{.{ .path = "adwaita.h" }} } },
