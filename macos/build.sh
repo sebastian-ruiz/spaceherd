@@ -1,6 +1,7 @@
 #!/bin/bash
-# Builds Spaceherd.app, or with `test` a copy the tests can control.
-#   GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh [test]
+# Builds SpaceherdDev.app; with `release` Spaceherd.app, and with `test` a copy
+# the tests can control. Each has its own app ID, so they can run side by side.
+#   GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh [release|test]
 # GHOSTTY is a checkout of Ghostty's v1.4.0 tag. Needs Xcode 26 and its Metal
 # Toolchain (xcodebuild -downloadComponent MetalToolchain).
 set -euo pipefail
@@ -16,8 +17,13 @@ if [ ! -d "$kit" ]; then
 fi
 (cd ../core && "$zig" build -Doptimize=ReleaseSafe -Dtarget=aarch64-macos.14.0 -Dcompiler-rt=false --prefix ../macos/build/core)
 
-name=Spaceherd id=io.github.sebastian-ruiz.spaceherd.native flags=()
-if [ "${1:-}" = test ]; then name="Spaceherd Test" id=$id.test flags=(-D TESTING); fi
+id=io.github.sebastian-ruiz.spaceherd.native flags=()
+case "${1:-dev}" in
+  dev) name=SpaceherdDev id=$id.dev ;;
+  release) name=Spaceherd ;;
+  test) name="Spaceherd Test" id=$id.test flags=(-D TESTING) ;;
+  *) echo "usage: build.sh [release|test]" >&2; exit 1 ;;
+esac
 version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' ../package.json)
 app="build/$name.app"
 rm -rf "$app"

@@ -16,15 +16,16 @@ checkout of Ghostty's `v1.4.0` tag.
 
 ```sh
 export GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig
-./build.sh         # build/Spaceherd.app
-./build.sh test    # build/Spaceherd Test.app
-./test.sh          # tests it, in about a minute; needs herdr and VS Code
+./build.sh           # build/SpaceherdDev.app, the development version
+./build.sh release   # build/Spaceherd.app
+./build.sh test      # build/Spaceherd Test.app
+./test.sh            # tests it, in about a minute; needs herdr and VS Code
 ```
 
 The tests use their own home folder, herdr, VS Code server and clipboard. The
 first run downloads VS Code's server into `build/vscode-cli`, and can fail while
 that lasts. The test app listens on a local port that lets the tests control it;
-the normal app has none of that code.
+the other builds have none of that code.
 
 ## Differences from the Electron app
 
