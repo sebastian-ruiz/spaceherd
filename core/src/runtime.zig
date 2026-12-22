@@ -19,6 +19,7 @@ const Machine = core_mod.Machine;
 const poll_ms = 1500;
 const sync_ms = 15000;
 const server_wait_ms = 300000;
+const ssh_port_offset = 1000;
 const platform: text.Platform = if (@import("builtin").os.tag == .macos) .mac else .linux;
 
 pub const Runtime = struct {
@@ -74,6 +75,7 @@ pub const Runtime = struct {
             .io = r.io,
             .config = try config.merge(a, user, try std.posix.gethostname(&host_buf), platform),
             .state = try .load(gpa, r.io, try std.fs.path.join(a, &.{ dir, "state.json" })),
+            .ssh_port_offset = ssh_port_offset,
         };
         errdefer r.core.deinit();
         for (json.items(r.core.config, "machines")) |def| _ = try r.core.addMachine(def);
@@ -404,8 +406,9 @@ const Link = struct {
         const r = l.r;
         const a = l.arena.allocator();
         if (l.m.ssh) {
-            // Paths of unix sockets are limited to about 100 bytes, so it's short.
-            const dir = try std.fmt.allocPrint(a, "{s}/spaceherd-{d}", .{ text.nonEmpty(r.env.get("SPACEHERD_SOCKET_DIR")) orelse "/tmp", std.c.getuid() });
+            // Paths of unix sockets are limited to about 100 bytes, so it's
+            // short. Not the Electron app's folder: ssh would take its sockets.
+            const dir = try std.fmt.allocPrint(a, "{s}/spaceherd2-{d}", .{ text.nonEmpty(r.env.get("SPACEHERD_SOCKET_DIR")) orelse "/tmp", std.c.getuid() });
             _ = try Io.Dir.cwd().createDirPathStatus(r.io, dir, .fromMode(0o700));
             l.socket = try std.fmt.allocPrint(a, "{s}/{s}-herdr.sock", .{ dir, l.m.id });
             try l.tasks.concurrent(r.io, sshTask, .{l});

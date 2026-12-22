@@ -22,7 +22,8 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     }) });
     addFiles(b, lib.root_module);
-    lib.bundle_compiler_rt = true;
+    // Ghostty's library has it already, and one program can hold it only once.
+    lib.bundle_compiler_rt = b.option(bool, "compiler-rt", "Include Zig's runtime functions in the library (default: yes)") orelse true;
     b.installArtifact(lib);
     b.installFile("include/spaceherd.h", "include/spaceherd.h");
 
@@ -34,7 +35,7 @@ pub fn build(b: *std.Build) void {
 
     // Needs node, and herdr for the last one.
     const tests = b.step("test", "Compare the core with the JavaScript, and run it against herdr");
-    for ([_][]const u8{ "compare", "sessions", "live" }) |name| {
+    for ([_][]const u8{ "compare", "settings", "sessions", "live" }) |name| {
         const run = b.addSystemCommand(&.{ "node", b.fmt("test/{s}.js", .{name}) });
         run.setCwd(b.path("."));
         run.has_side_effects = true;

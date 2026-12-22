@@ -60,5 +60,10 @@ void spaceherd_code_command(spaceherd_t, bool install);
 char *spaceherd_find_sequence(spaceherd_t);
 // `code` is the physical key as in the DOM's KeyboardEvent.code.
 bool spaceherd_forwards_to_vscode(const char *code, bool ctrl, bool alt, bool shift, bool cmd);
+// The URL or path under cell (x, y) of the terminal, for spaceherd_open_link;
+// NULL if there is none. `read_row` fills in the first character of each cell
+// of a row (0: never drawn) and returns false if there is no such row.
+char *spaceherd_link_at(bool (*read_row)(void *context, uint32_t y, uint32_t *cells), void *context,
+                        uint32_t cols, uint32_t rows, uint32_t x, uint32_t y);
 
 #endif

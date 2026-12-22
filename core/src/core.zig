@@ -174,6 +174,9 @@ pub const Core = struct {
     state: State,
     machines: std.ArrayList(*Machine) = .empty,
     events: std.ArrayList([]u8) = .empty,
+    /// Added to the local ports SSH machines are forwarded to. The Electron app
+    /// uses the ports themselves, and both can run at the same time.
+    ssh_port_offset: i64 = 0,
     /// Milliseconds since 1970; set by a test, otherwise the real time.
     test_clock: ?i64 = null,
     /// Set when a deadline changes, for the timer task.
@@ -239,6 +242,7 @@ pub const Core = struct {
         m.id = json.str(m.def, "id") orelse "";
         m.ssh = mem.eql(u8, json.str(m.def, "type") orelse "", "ssh");
         m.port = json.int(m.def, "vscodePort") orelse 47800;
+        if (m.ssh) m.port += c.ssh_port_offset;
         for (json.items(m.def, "hostnames")) |h| if (h == .string) try c.addHostname(m, h.string);
         // An SSH machine's hostname is learned on connecting, and remembered
         // so the title matches the machine at startup.

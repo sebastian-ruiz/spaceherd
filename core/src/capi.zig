@@ -160,9 +160,9 @@ export fn spaceherd_drop(r: *Runtime, resources: ?[*:0]const u8, fallback: ?[*:0
     defer arena.deinit();
     const a = arena.allocator();
     const list = a.alloc([]const u8, count) catch return null;
-    if (files) |f| for (list, f[0..count]) |*to, from| {
-        to.* = span(from);
-    } else if (count > 0) return null;
+    if (count > 0) {
+        for (list, (files orelse return null)[0..count]) |*to, from| to.* = span(from);
+    }
     r.lock();
     defer r.unlock();
     return give(r.core.drop(a, span(resources), span(fallback), list) catch return null);
@@ -182,4 +182,11 @@ export fn spaceherd_find_sequence(r: *Runtime) ?[*:0]u8 {
 export fn spaceherd_forwards_to_vscode(code: [*:0]const u8, ctrl: bool, alt: bool, shift: bool, cmd: bool) bool {
     const platform: text.Platform = if (@import("builtin").os.tag == .macos) .mac else .linux;
     return text.forwardsToVSCode(span(code), .{ .ctrl = ctrl, .alt = alt, .shift = shift, .cmd = cmd }, platform);
+}
+
+export fn spaceherd_link_at(read: *const fn (?*anyopaque, u32, [*]u32) callconv(.c) bool, context: ?*anyopaque, cols: u32, rows: u32, x: u32, y: u32) ?[*:0]u8 {
+    var arena: std.heap.ArenaAllocator = .init(gpa);
+    defer arena.deinit();
+    const found = text.linkAt(arena.allocator(), .{ .context = context, .read = read }, cols, rows, x, y) catch return null;
+    return give(found orelse return null);
 }

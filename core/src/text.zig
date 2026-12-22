@@ -458,3 +458,85 @@ pub fn workspaceFolder(snapshot: Value, workspace_id: []const u8) ?[]const u8 {
         after = .{ .number = b.number, .index = b.index };
     }
 }
+
+/// Reads row `y` of the terminal into `cells`: the first character of each
+/// cell, 0 for one that was never drawn. False when there is no such row.
+pub const RowReader = struct {
+    context: ?*anyopaque,
+    read: *const fn (context: ?*anyopaque, y: u32, cells: [*]u32) callconv(.c) bool,
+};
+
+/// The URL or file path under a cell of herdr's screen, or null. herdr draws
+/// each row of a pane on its own, so a path that wrapped is just two rows
+/// here: a run of link characters that reaches the pane's right edge continues
+/// at the start of the next row (after any indent), and the other way round.
+pub fn linkAt(arena: Allocator, reader: RowReader, cols: u32, rows: u32, x: u32, y: u32) !?[]const u8 {
+    if (x >= cols or y >= rows) return null;
+    const row = try arena.alloc(u32, cols);
+    const other = try arena.alloc(u32, cols);
+    if (!reader.read(reader.context, y, row.ptr) or !isLinkChar(row[x])) return null;
+    // The pane: between the borders herdr draws, or the window's edges.
+    var left = x;
+    while (left > 0 and !isBorder(row[left - 1])) left -= 1;
+    var right = x;
+    while (right < cols - 1 and !isBorder(row[right + 1])) right += 1;
+    var start = x;
+    while (start > left and isLinkChar(row[start - 1])) start -= 1;
+    var end = x;
+    while (end < right and isLinkChar(row[end + 1])) end += 1;
+
+    var out: std.ArrayList(u8) = .empty;
+    try addCells(arena, &out, 0, row[start .. end + 1]);
+    var r = y + 1;
+    while (end == right and r < rows) : (r += 1) {
+        if (!reader.read(reader.context, r, other.ptr)) break;
+        var i = left;
+        while (i <= right and other[i] == ' ') i += 1;
+        if (i > right or !isLinkChar(other[i])) break;
+        end = i;
+        while (end < right and isLinkChar(other[end + 1])) end += 1;
+        try addCells(arena, &out, out.items.len, other[i .. end + 1]);
+    }
+    r = y;
+    while (r > 0) {
+        r -= 1;
+        // `row` is the row below `r`: the run must start it, after its indent.
+        var i = left;
+        while (i < start and row[i] == ' ') i += 1;
+        if (i != start) break;
+        if (!reader.read(reader.context, r, row.ptr) or !isLinkChar(row[right])) break;
+        start = right;
+        while (start > left and isLinkChar(row[start - 1])) start -= 1;
+        try addCells(arena, &out, 0, row[start .. right + 1]);
+    }
+    // Punctuation after a link in a sentence isn't part of it.
+    const found = mem.trimEnd(u8, out.items, ".,;:!?");
+    if (mem.startsWith(u8, found, "http://") or mem.startsWith(u8, found, "https://")) return found;
+    var file = found;
+    for (0..2) |_| {
+        const i = mem.lastIndexOfScalar(u8, file, ':') orelse break;
+        if (!isDigits(file[i + 1 ..])) break;
+        file = file[0..i];
+    }
+    if (mem.indexOfScalar(u8, file, '/') != null) return found;
+    const dot = mem.lastIndexOfScalar(u8, file, '.') orelse return null;
+    if (dot + 1 == file.len) return null;
+    for (file[dot + 1 ..]) |c| if (!std.ascii.isAlphanumeric(c)) return null;
+    return found;
+}
+
+fn isLinkChar(c: u32) bool {
+    if (c == 0 or c > 127) return false;
+    return std.ascii.isAlphanumeric(@intCast(c)) or mem.indexOfScalar(u8, "_.~-/+@%=:#?&!$*,;", @intCast(c)) != null;
+}
+
+/// Box drawing characters.
+fn isBorder(c: u32) bool {
+    return c >= 0x2500 and c <= 0x257f;
+}
+
+/// Inserts link characters, which are all ASCII.
+fn addCells(arena: Allocator, out: *std.ArrayList(u8), at: usize, cells: []const u32) !void {
+    const to = try out.addManyAt(arena, at, cells.len);
+    for (to, cells) |*t, c| t.* = @intCast(c);
+}

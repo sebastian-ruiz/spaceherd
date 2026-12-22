@@ -14,9 +14,13 @@ the C interface in `include/spaceherd.h`, the Linux app imports the Zig module.
 - `core.zig`: spaces, alerts and saved machines, without network access
 - `herdr.zig`, `runtime.zig`: herdr's sockets, SSH and VS Code's servers
 - `capi.zig`: the C interface
+- `web/`: scripts the apps run inside VS Code's pages: user settings, Quick Open,
+  dragging out, saving before a page closes, and a stand-in for the CSS anchor
+  positioning that WebKit on macOS 15 lacks
 
-Not here: what runs inside VS Code's pages (user settings, Quick Open) and
-updates, which belong to the apps.
+SSH machines get local ports 1000 above the configured ones, and sockets go in
+`/tmp/spaceherd2-<uid>`, so the native and Electron apps can run together.
+Updates belong to the apps.
 
 ## Building and testing
 
@@ -25,10 +29,12 @@ zig build          # zig-out/lib/libspaceherd.a and the header
 zig build test     # needs node and herdr
 ```
 
-`zig build test` runs three programs:
+`zig build test` runs four programs:
 
 - `test/compare.js` gives the same inputs to the Electron app's JavaScript and
   to `text.zig` and `config.zig`.
+- `test/settings.js` checks `web/user-settings.js` against the JSON library the
+  Electron app uses.
 - `test/sessions.js` plays random sessions through the Electron app's space and
   alert code and through `core.zig`. `SEED=2` gives other sessions.
 - `test/live.js` runs everything against throwaway herdr servers, with stand-ins

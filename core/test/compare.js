@@ -57,6 +57,28 @@ for (const t of links) for (const [cwd, home] of [['/home/me/proj', '/home/me'],
   add('parseLink', [t, cwd, home], attempt(() => linkFix(parseLink(t, { cwd, home }))));
 }
 
+// Links on screen: the renderer's functions, on a made-up screen.
+const renderer = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'terminal.js'), 'utf8');
+const { linkAt } = new Function('term', renderer.slice(renderer.indexOf('const LINK_CHAR'), renderer.indexOf('const linkModifier')) + '\nreturn { linkAt };')(
+  {
+    get cols() { return screen[0].length; },
+    get rows() { return screen.length; },
+    element: { querySelector: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0, width: screen[0].length, height: screen.length }) }) },
+    buffer: { active: { viewportY: 0, getNullCell: () => ({ getChars() { return this.c; } }), getLine: (y) => screen[y] && { getCell: (x, cell) => ((cell.c = screen[y][x]), cell) } } },
+  },
+);
+let screen;
+for (let i = 0; i < 1500; i++) {
+  const width = 8 + rnd(16);
+  screen = Array.from({ length: 1 + rnd(5) }, () => {
+    let line = mix(['src/a', 'b.js', ':12', ' ', '  ', 'https://x.y/', '.', 'word', '\u2502', 'é', '~/', ',', '(', 'aaaaaaaa'], 9).slice(0, width).padEnd(width, pick([' ', 'x', '/']));
+    if (i % 3) line = line.slice(0, 4) + '\u2502' + line.slice(5);
+    return [...line].map((c) => (rnd(40) ? c : ''));
+  });
+  const [x, y] = [rnd(width), rnd(screen.length)];
+  add('linkAt', [screen.map((l) => l.map((c) => c.codePointAt(0) ?? 0)), x, y], linkAt(x + 0.5, y + 0.5) || null);
+}
+
 const uris = ['vscode-remote://127.0.0.1:47801/home/me/proj/app.py', 'file:///home/me/proj/a%20b.txt', 'file:///x/%zz', 'vscode-remote://h/home/me/proj/../q/./r', 'nonsense', 'file:///home/me/proj', 'vscode-remote://h/a/%2e%2e/b', 'file:///it\'s?q#f', 'vscode-remote://h/home/me/proj/%C3%A9'];
 const drops = [];
 for (const u of uris) drops.push([JSON.stringify([u]), '', []], [JSON.stringify([uris[0], u]), '/fallback/x', []]);

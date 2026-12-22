@@ -112,7 +112,7 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
     notifications: { system: 'always' },
     machines: [
       { id: 'local', type: 'local', hostnames: ['thismac'], vscodePort: local, codeCommand: 'fakecode' },
-      { id: 'box', type: 'ssh', ssh: 'me@remote', hostnames: [], vscodePort: forward, remotePort: remote, codeCommand: 'missingcode' },
+      { id: 'box', type: 'ssh', ssh: 'me@remote', hostnames: [], vscodePort: forward - 1000, remotePort: remote, codeCommand: 'missingcode' },
     ],
   }));
   for (const h of ['l', 'r']) children.push(spawn(HERDR, ['server'], { env: herdrEnv(h), cwd: root, stdio: 'ignore' }));
@@ -131,6 +131,8 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
   check('no stray output from the login shell', !JSON.stringify(env).includes('welcome'));
   send('title thismac: one');
   await expect('settles on the space, closed', { event: 'title', title: 'one — local' });
+  send(`drop ${fs.realpathSync(p('l/proj'))}/a b`);
+  await expect('drops a file as a path in the pane\'s folder', { event: 'text', text: "'a b' " });
   send('toggle');
   await expect('opens', { event: 'layout', open: true });
   const show = await expect('shows VS Code once its server answers', { event: 'show', key: `local:${id(one)}` });

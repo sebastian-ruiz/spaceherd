@@ -35,9 +35,15 @@
    - Still open on Linux: a real desktop with a GPU, including idle CPU with VS Code's Welcome page open, x86-64, and a real input method.
 3. **Shared core, with tests: done** (22 Dec 2026, in [`core/`](../core/README.md)).
    - Space switching, folders, links, drops, shortcuts, alerts, saved machines, SSH, VS Code's servers and the `code` command, in Zig with a C interface for Swift.
-   - The same inputs give the same results as the JavaScript: 8,425 cases, and thousands of random sessions of 30 steps. A live test runs it against real herdr servers with stand-ins for SSH and VS Code, on macOS and Ubuntu 24.04.
+   - The same inputs give the same results as the JavaScript: 9,925 cases, and thousands of random sessions of 30 steps. A live test runs it against real herdr servers with stand-ins for SSH and VS Code, on macOS and Ubuntu 24.04.
    - Still open: a real SSH machine, which the live test only imitates. What runs inside VS Code's pages (user settings, Quick Open) and updates belong to the apps, so to steps 4 to 6.
-4. **macOS app.** Window, divider, focus, menus, views per space, shortcuts, links, drops, notifications, Dock badge.
+4. **macOS app: done, not yet used daily** (22 Dec 2026, in [`macos/`](../macos/README.md)).
+   - Window, divider, focus, menus, a view per space, shortcuts, links, drops, notifications, Dock badge, `spaceherd open`, user settings, and reading the Ghostty config.
+   - Tests drive the real app with throwaway herdr and VS Code servers. Switching between two live spaces takes 55-120 ms after herdr switches.
+   - WebKit needed one more fix: VS Code dropped its last changes to open tabs and layout when a page closed, so the app makes it finish saving first. Unsaved text survives quitting.
+   - User settings are written before VS Code first loads, so it no longer reloads once at the start, which left an extra extension host running.
+   - SSH machines use other local ports than the Electron app, so both can run at once.
+   - Still open: a real SSH machine, a real input method, trackpad scrolling, drags by hand, real notifications, macOS 26 and Intel Macs. `fontWeight` isn't supported.
 5. **Linux app.** The same features, on Wayland and X11.
 6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it. The `.deb` supports Ubuntu 24.04 and later, and carries our own GTK in `/opt/spaceherd`.
 
@@ -57,4 +63,3 @@ Every README feature works natively on both systems, and both have been used dai
 ## Open questions
 - Which Linux distributions to support besides Ubuntu 24.04 and later.
 - If VS Code fails in WebKitGTK: Chromium, or stay on Electron on Linux.
-- Whether to read the user's own Ghostty config (fonts, theme, keys).

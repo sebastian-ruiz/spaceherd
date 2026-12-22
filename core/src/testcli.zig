@@ -33,6 +33,19 @@ fn call(a: std.mem.Allocator, name: []const u8, x: []const Value, w: *std.Io.Wri
         var files: std.ArrayList([]const u8) = .empty;
         for (x[2].array.items) |n| try files.append(a, s(n));
         try out(w, try text.dropText(a, s(x[0]), s(x[1]), files.items, opt(x[3]), opt(x[4])));
+    } else if (eq(u8, name, "linkAt")) {
+        const Screen = struct {
+            lines: []const Value,
+            fn read(context: ?*anyopaque, y: u32, cells: [*]u32) callconv(.c) bool {
+                const self: *@This() = @ptrCast(@alignCast(context));
+                if (y >= self.lines.len) return false;
+                for (self.lines[y].array.items, 0..) |c, i| cells[i] = @intCast(c.integer);
+                return true;
+            }
+        };
+        var screen: Screen = .{ .lines = x[0].array.items };
+        const cols: u32 = @intCast(screen.lines[0].array.items.len);
+        try out(w, try text.linkAt(a, .{ .context = &screen, .read = Screen.read }, cols, @intCast(screen.lines.len), @intCast(x[1].integer), @intCast(x[2].integer)));
     } else if (eq(u8, name, "findSequence")) {
         try out(w, try text.findSequence(a, s(x[0])));
     } else if (eq(u8, name, "forwards")) {
