@@ -6,6 +6,7 @@ PROBE = os.path.join(HERE, '..', '..', 'native', 'terminal-test', 'probe.py')
 app = App({'notifications': {'system': 'always', 'events': ['blocked', 'done', 'herdr']}}, vscode=False)
 try:
     check('starts', app.start())
+    check('herdr doesn\'t see the pane the app was opened from', open(app.path('inherited')).read() == '', open(app.path('inherited')).read())
     text = lambda: app.call('text')
     app.run('cd ~/proj && clear')
     check('the title names the space', app.wait(lambda: app.state()['title'].endswith(' — local')), app.state())

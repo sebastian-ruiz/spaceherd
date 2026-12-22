@@ -38,7 +38,7 @@ class App:
         self.herdr_env = env
         # The app starts herdr through `login`, which resets HOME: set all here.
         assigned = ' '.join(f"'{k}={v}'" for k, v in env.items())
-        self.write('bin/herdr', f'#!/bin/sh\nif [ "$1 $2" = "machine list" ]; then echo "[]"; exit; fi\nexec /usr/bin/env -i {assigned} TERM_PROGRAM="$TERM_PROGRAM" "{HERDR}" "$@"\n', 0o755)
+        self.write('bin/herdr', f'#!/bin/sh\nif [ "$1 $2" = "machine list" ]; then echo "[]"; exit; fi\n/usr/bin/env | /usr/bin/grep ^HERDR_ > "{p("inherited")}"\nexec /usr/bin/env -i {assigned} TERM_PROGRAM="$TERM_PROGRAM" "{HERDR}" "$@"\n', 0o755)
         # herdr copies with pbcopy, which would be your clipboard.
         self.write('bin/pbcopy', f'#!/bin/sh\ncat > "{p("copied")}"\n', 0o755)
         # The login shell PATH is read from.
@@ -51,7 +51,9 @@ class App:
             'machines': [{'id': 'local', 'type': 'local', 'hostnames': [socket.gethostname()], 'vscodePort': self.vscode_port, 'vscodeServerDataDir': p('server')}],
             **(config or {}),
         }))
-        self.env = {**env, 'SHELL': p('bin/loginshell'), 'SPACEHERD_SOCKET_DIR': p('s')}
+        self.env = {**env, 'SHELL': p('bin/loginshell'), 'SPACEHERD_SOCKET_DIR': p('s'),
+                    # As when it is opened from a herdr pane.
+                    'HERDR_ENV': '1', 'HERDR_PANE_ID': 'w9:p9', 'HERDR_SOCKET_PATH': p('no.sock'), 'HERDR_BIN_PATH': '/none'}
         self.process = None
 
     def path(self, *parts):
