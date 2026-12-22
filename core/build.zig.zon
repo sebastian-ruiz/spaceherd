@@ -1,0 +1,7 @@
+.{
+    .name = .spaceherd_core,
+    .version = "0.0.0",
+    .fingerprint = 0xd7e68fd3dc1fee50,
+    .minimum_zig_version = "0.17.0",
+    .paths = .{""},
+}
