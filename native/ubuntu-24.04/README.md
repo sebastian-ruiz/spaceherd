@@ -28,5 +28,6 @@ docker exec spaceherd-u24 bash /n/ubuntu-24.04/build.sh
 docker exec spaceherd-u24 bash /w/test.sh
 ```
 
-The tests are the ones in [`linux-test`](../linux-test/README.md), which also
+The app itself is in [`linux`](../../linux/README.md); set `LIBS=/opt/spaceherd/lib` for its build. The tests here
+are the older ones in [`linux-test`](../linux-test/README.md), which also
 says why the container's security options are loose.

@@ -37,18 +37,23 @@
    - Space switching, folders, links, drops, shortcuts, alerts, saved machines, SSH, VS Code's servers and the `code` command, in Zig with a C interface for Swift.
    - The same inputs give the same results as the JavaScript: 9,925 cases, and thousands of random sessions of 30 steps. A live test runs it against real herdr servers with stand-ins for SSH and VS Code, on macOS and Ubuntu 24.04.
    - Still open: a real SSH machine, which the live test only imitates. What runs inside VS Code's pages (user settings, Quick Open) and updates belong to the apps, so to steps 4 to 6.
-4. **macOS app: done, not yet used daily** (22 Dec 2026, in [`macos/`](../macos/README.md)).
+4. **macOS app: done** (22 Dec 2026, in [`macos/`](../macos/README.md)).
    - Window, divider, focus, menus, a view per space, shortcuts, links, drops, notifications, Dock badge, `spaceherd open`, user settings, and reading the Ghostty config.
    - Tests drive the real app with throwaway herdr and VS Code servers. Switching between two live spaces takes 55-120 ms after herdr switches.
    - WebKit needed one more fix: VS Code dropped its last changes to open tabs and layout when a page closed, so the app makes it finish saving first. Unsaved text survives quitting.
    - User settings are written before VS Code first loads, so it no longer reloads once at the start, which left an extra extension host running.
    - SSH machines use other local ports than the Electron app, so both can run at once.
    - Still open: a real SSH machine, a real input method, trackpad scrolling, drags by hand, real notifications, macOS 26 and Intel Macs. `fontWeight` isn't supported.
-5. **Linux app.** The same features, on Wayland and X11.
+5. **Linux app: built and tested in containers, not yet on a real desktop** (23 Dec 2026, in [`linux/`](../linux/README.md)).
+   - Ghostty's GTK app with a small patch, and our own window around one of its terminal widgets. It has the Mac app's features, on Wayland and X11.
+   - Tests drive the real app with real key presses and mouse movements on both, on Ubuntu 24.04 (with our own GTK) and 26.04. Switching between two live spaces takes 50-110 ms after herdr switches.
+   - Ubuntu 23.10 and later block WebKit's sandbox for programs without an AppArmor profile, which would end the whole app. The app now checks first and says what to do, and the build writes a profile like the ones Ubuntu ships for its own WebKit apps. The `.deb` has to install it.
+   - herdr starts directly rather than through a shell: for a shell command on Linux, Ghostty 1.4.0 reads memory it already freed.
+   - Still open: a real desktop with a GPU, x86-64, the AppArmor profile, a real input method, real notifications and the dock's count, a real SSH machine, and typing right after dragging a file from VS Code on Wayland (the test compositor keeps the keyboard until the next click).
 6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it. The `.deb` supports Ubuntu 24.04 and later, and carries our own GTK in `/opt/spaceherd`.
 
 ## Risks
-- **WebKitGTK is still the weaker side.** Try the test build on a real desktop with a GPU before building the Linux app.
+- **WebKitGTK is still the weaker side.** Try the Linux app on a real desktop with a GPU before shipping it.
 - **VS Code updates can break WebKit.** Microsoft tests VS Code for the web with WebKit, but webview bugs still get through. Run our step 1 checks against each new VS Code version.
 - **Keep Microsoft's VS Code server.** Open-source builds (code-server, openvscode-server) could be patched by us, but can't use Microsoft's Marketplace or extensions such as Remote SSH.
 - **If WebKit fails:** embed Chromium (CEF), on Linux only if macOS passes. That adds a large download, and fitting it into GTK4 on Wayland is hard, so it gets its own test first. Otherwise that system stays on Electron.

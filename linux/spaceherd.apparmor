@@ -1,0 +1,11 @@
+# For Ubuntu 23.10 and later, which only let programs with a profile make user
+# namespaces. WebKitGTK's sandbox needs them. Like Ubuntu's own profiles for
+# epiphany and other WebKit apps, this allows everything and adds that.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile @NAME@ "@EXEC@" flags=(unconfined) {
+  userns,
+
+  include if exists <local/@NAME@>
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=@NAME@
+Comment=herdr on the left, VS Code on the right, switching together
+Exec="@EXEC@"
+Icon=@ID@
+StartupWMClass=@ID@
+Terminal=false
+Categories=Development;
