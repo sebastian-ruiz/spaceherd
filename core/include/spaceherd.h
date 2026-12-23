@@ -10,6 +10,12 @@
 //   open_url {url}                 in the browser
 //   notify {title, body, machine?, workspace?}   click: spaceherd_activate
 //   badge {count}   bounce   code_command {installed, result}
+//   update {status, version}       idle, checking, available, downloading or
+//                                  ready, for the menu
+//   update_message {text, detail, restart}   a dialog; with `restart`, one that
+//                                  offers spaceherd_restart_to_update
+//   quit                           the update is in place: end the app, and the
+//                                  new version starts
 //
 // Every function may be called from any thread. Returned strings belong to the
 // caller; NULL means nothing, or that it failed (which is logged).
@@ -56,6 +62,12 @@ void spaceherd_activate(spaceherd_t, const char *machine, const char *workspace)
 char *spaceherd_drop(spaceherd_t, const char *resources, const char *text, const char *const *files, size_t count);
 // Adds or removes the `code` function in shell files on every machine.
 void spaceherd_code_command(spaceherd_t, bool install);
+// Looks for updates, as config.json says. `target` is what to replace and start
+// again: the .app, or on Linux the program. `url` and `key` are for tests; NULL
+// means spaceherd's own. On macOS, spaceherd_free installs one that is ready.
+void spaceherd_start_updates(spaceherd_t, const char *version, const char *target, const char *url, const char *key);
+void spaceherd_check_updates(spaceherd_t);
+void spaceherd_restart_to_update(spaceherd_t);
 // The bytes that start a search in herdr.
 char *spaceherd_find_sequence(spaceherd_t);
 // `code` is the physical key as in the DOM's KeyboardEvent.code.

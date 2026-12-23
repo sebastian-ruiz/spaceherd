@@ -161,10 +161,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     updateColorScheme()
     colorScheme = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in DispatchQueue.main.async { self?.updateColorScheme() } }
     new.onEvent = { [weak self] name, e in self?.handle(name, e) }
-    if new.section("notifications")["system"] as? String ?? "never" != "never" { askForNotifications() }
+    if new.section("notifications")["system"] as? String ?? "never" != "never" || new.config["updates"] as? String == "auto" { askForNotifications() }
     attach()
     guard new.start() else { return fail("The core didn't start.") }
     new.focus(NSApp.isActive)
+    #if TESTING
+    if let url = environment["TEST_UPDATE_URL"] { new.startUpdates(url: url, key: environment["TEST_UPDATE_KEY"]) }
+    #elseif UPDATES
+    new.startUpdates()
+    #endif
     let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.matchAppearance() }
     timer.tolerance = 1
     RunLoop.main.add(timer, forMode: .common)
@@ -223,9 +228,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
       let installed = e["installed"] as? Bool ?? false
       alert(installed ? "Installed the ‘code’ command" : "Uninstalled the ‘code’ command",
             s("result") + (installed ? "\n\nNew shells have it. In shells that are already open, run: source ~/.zshrc (or ~/.bashrc)." : "\n\nShells that are already open keep it until they're restarted."))
+    case "update": showUpdate(s("status"), s("version"))
+    case "update_message":
+      let restart = e["restart"] as? Bool ?? false
+      alert(s("text"), s("detail"), buttons: restart ? ["Restart", "Later"] : ["OK"]) { if restart, $0 { self.core?.restartToUpdate() } }
+    // Not from this dispatch block: quitting waits for others.
+    case "quit": RunLoop.main.perform { NSApp.terminate(nil) }
     default: log("unknown event \(name)")
     }
   }
+
+  // MARK: updates
+
+  private let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(update), keyEquivalent: "")
+  private var updateStatus = "idle"
+  private func showUpdate(_ status: String, _ version: String) {
+    updateStatus = status
+    switch status {
+    case "ready": updateItem.title = "Restart to Update to \(version)"
+    case "downloading": updateItem.title = "Downloading \(version)…"
+    case "checking": updateItem.title = "Checking for Updates…"
+    case "available": updateItem.title = "Update to Spaceherd \(version)…"
+    default: updateItem.title = "Check for Updates…"
+    }
+  }
+  @objc private func update() { if updateStatus == "ready" { core?.restartToUpdate() } else { core?.checkForUpdates() } }
 
   // MARK: notifications
 
@@ -345,8 +372,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     services.submenu = NSMenu()
     NSApp.servicesMenu = services.submenu
     let name = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "Spaceherd"
-    _ = menu(name, [
-      item("About \(name)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), .separator(),
+    updateItem.target = self
+    #if UPDATES || TESTING
+    let updates = [updateItem]
+    #else
+    let updates: [NSMenuItem] = []
+    #endif
+    _ = menu(name, [item("About \(name)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))] + updates + [
+      .separator(),
       own("Install ‘code’ Command in herdr Panes…", #selector(installCode)), own("Uninstall ‘code’ Command", #selector(uninstallCode)), .separator(),
       services, .separator(),
       item("Hide \(name)", #selector(NSApplication.hide(_:)), "h"), item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
@@ -369,6 +402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     switch item.action {
     case #selector(toggleVSCode): item.state = split.showsRight ? .on : .off
     case #selector(focusVSCode), #selector(reloadVSCode), #selector(openInspector): return codeViews?.active != nil
+    case #selector(update): return core != nil && !["checking", "downloading"].contains(updateStatus)
     default: break
     }
     return core != nil

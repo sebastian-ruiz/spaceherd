@@ -43,9 +43,12 @@ try:
 
     # The menu.
     entry = app.path('home/.local/share/applications/io.github.sebastian-ruiz.spaceherd.native.test.desktop')
-    check('creates a desktop entry', app.call('menu', name='desktop-entry') and app.wait(lambda: os.path.exists(entry), 3))
-    check('that names this app', f'Exec="{os.path.realpath(APP)}"' in open(entry).read(), open(entry).read())
-    check('and says so', any('Added' in l for l in app.call('log')))
+    if os.path.exists('/usr/share/applications/' + os.path.basename(entry)):
+        check('no need for a desktop entry, the package has one', not app.call('menu', name='desktop-entry'))
+    else:
+        check('creates a desktop entry', app.call('menu', name='desktop-entry') and app.wait(lambda: os.path.exists(entry), 3))
+        check('that names this app', f'Exec="{os.path.realpath(APP)}"' in open(entry).read(), open(entry).read())
+        check('and says so', any('Added' in l for l in app.call('log')))
     check('SIGTERM quits cleanly', app.terminate() == 0)
 finally:
     app.cleanup()

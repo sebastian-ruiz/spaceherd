@@ -6,4 +6,5 @@ pub const config = @import("config.zig");
 pub const core = @import("core.zig");
 pub const Core = core.Core;
 pub const Machine = core.Machine;
+pub const updates = @import("updates.zig");
 pub const Runtime = @import("runtime.zig").Runtime;

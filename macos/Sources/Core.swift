@@ -68,6 +68,11 @@ final class Core: @unchecked Sendable {
   func viewClosed(_ key: String) { spaceherd_view_closed(handle, key) }
   func activate(machine: String, workspace: String) { spaceherd_activate(handle, machine, workspace) }
   func codeCommand(install: Bool) { spaceherd_code_command(handle, install) }
+  func startUpdates(url: String? = nil, key: String? = nil) {
+    spaceherd_start_updates(handle, Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0", Bundle.main.bundlePath, url, key)
+  }
+  func checkForUpdates() { spaceherd_check_updates(handle) }
+  func restartToUpdate() { spaceherd_restart_to_update(handle) }
   var findSequence: String? { Core.take(spaceherd_find_sequence(handle)) }
 
   func drop(resources: String?, text: String?, files: [String]) -> String {

@@ -26,7 +26,7 @@ class App:
         self.root = os.path.realpath(tempfile.mkdtemp(prefix='sl-', dir=os.environ.get('TEST_DIR', '/tmp')))
         self.vscode_port = free_port()
         self.display = f':{display + (50 if WAYLAND else 0)}'
-        self.helpers, self.process = [], None
+        self.helpers, self.process, self.command = [], None, [APP]
         p = self.path
         for d in ('home/.config/herdr', 'home/.config/spaceherd', 'home/proj/src', 'home/other', 'bin', 's', 'run'):
             os.makedirs(p(d))
@@ -83,7 +83,7 @@ class App:
         if os.path.exists(self.env['TEST_SOCKET']):
             os.unlink(self.env['TEST_SOCKET'])
         self.log = open(self.path('app.log'), 'a')
-        self.process = subprocess.Popen(['dbus-run-session', '--', APP], env=self.env, cwd=self.root, stdout=self.log, stderr=self.log, start_new_session=True)
+        self.process = subprocess.Popen(['dbus-run-session', '--', *self.command], env=self.env, cwd=self.root, stdout=self.log, stderr=self.log, start_new_session=True)
         # Several of these may be starting at once.
         ok = self.wait(lambda: 'spaces' in self.call('text') and ' >' in self.call('text'), 25)
         if ok and not WAYLAND:
@@ -202,7 +202,7 @@ class App:
         for line in subprocess.run(['ps', '-axo', 'pid=,pgid=,command='], capture_output=True, text=True).stdout.splitlines():
             pid, group, command = line.split(None, 2)
             rows.append((int(pid), int(group), command))
-        return [r for r in rows if self.path('server') in r[2]]
+        return [r for r in rows if self.path('server') in r[2] or 'serve-web' in r[2] and self.root in r[2]]
 
     def extension_hosts(self):
         """Children of this app's server, which name no folder themselves."""

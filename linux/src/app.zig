@@ -40,6 +40,9 @@ var exited_label: *gtk.Label = undefined;
 var surface: ?*Surface = null;
 var toggle_action: *gio.SimpleAction = undefined;
 var quitting = false;
+var update_menu: *gio.Menu = undefined;
+var update_action: *gio.SimpleAction = undefined;
+var update_ready = false;
 
 // Ghostty's hooks.
 
@@ -320,6 +323,7 @@ fn build() void {
     if (options.testing) testing.start();
     const r = runtime.?;
     r.start() catch |err| log.err("starting the core: {t}", .{err});
+    startUpdates(r) catch |err| log.err("updates: {t}", .{err});
     window_.present();
 }
 
@@ -490,7 +494,7 @@ fn readEvents(_: ?*anyopaque) callconv(.c) c_int {
 
 fn handle(a: std.mem.Allocator, e: json.Value) !void {
     if (quitting) return;
-    const Event = enum { layout, title, hide, message, show, close, open_file, open_url, notify, badge, bounce, code_command };
+    const Event = enum { layout, title, hide, message, show, close, open_file, open_url, notify, badge, bounce, code_command, update, update_message, quit };
     const name = json.str(e, "event") orelse return;
     const s = struct {
         fn s(v: json.Value, key: []const u8) []const u8 {
@@ -525,6 +529,12 @@ fn handle(a: std.mem.Allocator, e: json.Value) !void {
             launcher(a, false);
         },
         .bounce => launcher(a, true),
+        .update => showUpdate(a, s(e, "status"), s(e, "version")),
+        .update_message => {
+            const restart = json.boolean(e, "restart");
+            alert(try a.dupeSentinel(u8, s(e, "text"), 0), try a.dupeSentinel(u8, s(e, "detail"), 0), if (restart) "Restart" else null, if (restart) &restartToUpdate else null);
+        },
+        .quit => quit(),
         .code_command => {
             const installed = json.boolean(e, "installed");
             alert(
@@ -551,6 +561,50 @@ pub fn messageLink(link: []const u8) void {
     r.lock();
     defer r.unlock();
     check(r.core.onMessageLink(link));
+}
+
+// Updates: the .deb looks for them, a build from source doesn't.
+
+fn startUpdates(r: *core.Runtime) !void {
+    const url = if (options.testing) std.c.getenv("TEST_UPDATE_URL") else null;
+    if (!options.updates and url == null) return;
+    const program = glib.fileReadLink("/proc/self/exe", null) orelse return error.NoProgram;
+    defer glib.free(program);
+    var o: core.updates.Options = .{ .version = options.version, .target = std.mem.span(program) };
+    if (url) |u| {
+        o.url = std.mem.span(u);
+        o.key = std.mem.span(std.c.getenv("TEST_UPDATE_KEY") orelse "");
+        o.first_check_ms = 500;
+    }
+    try core.updates.Updates.start(r, o);
+}
+fn showUpdate(a: std.mem.Allocator, status: []const u8, version: []const u8) void {
+    const Status = enum { idle, checking, available, downloading, ready };
+    const now = std.meta.stringToEnum(Status, status) orelse .idle;
+    update_ready = now == .ready;
+    const label = switch (now) {
+        .idle => "Check for Updates…",
+        .checking => "Checking for Updates…",
+        .available => std.fmt.allocPrintSentinel(a, "Update to Spaceherd {s}…", .{version}, 0) catch return,
+        .downloading => std.fmt.allocPrintSentinel(a, "Downloading {s}…", .{version}, 0) catch return,
+        .ready => std.fmt.allocPrintSentinel(a, "Restart to Update to {s}", .{version}, 0) catch return,
+    };
+    update_menu.removeAll();
+    update_menu.append(label, "win.update");
+    update_action.setEnabled(@intFromBool(now != .checking and now != .downloading));
+}
+fn update() void {
+    if (update_ready) return restartToUpdate();
+    if (runtime) |r| if (r.updates) |u| u.check();
+}
+fn restartToUpdate() void {
+    if (runtime) |r| if (r.updates) |u| u.restart();
+}
+/// For the tests: what the menu says.
+pub fn updateLabel(a: std.mem.Allocator) []const u8 {
+    const v = update_menu.as(gio.MenuModel).getItemAttributeValue(0, "label", null) orelse return "";
+    defer v.unref();
+    return a.dupe(u8, std.mem.span(v.getString(null))) catch "";
 }
 
 // Notifications and the dock.
@@ -1003,6 +1057,14 @@ fn buildMenu() *gio.Menu {
             map.addAction(action.as(gio.Action));
         }
         menu.appendSection(null, m.as(gio.MenuModel));
+    }
+    update_menu = gio.Menu.new();
+    update_action = gio.SimpleAction.new("update", null);
+    signal(update_action, "activate", &menuChosen, @constCast(@ptrCast(&update)));
+    map.addAction(update_action.as(gio.Action));
+    if (options.updates or options.testing) {
+        update_menu.append("Check for Updates…", "win.update");
+        menu.insertSection(sections.len - 1, null, update_menu.as(gio.MenuModel));
     }
     return menu;
 }

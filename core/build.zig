@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) void {
 
     // Needs node, and herdr for the last one.
     const tests = b.step("test", "Compare the core with the JavaScript, and run it against herdr");
-    for ([_][]const u8{ "compare", "settings", "sessions", "live" }) |name| {
+    for ([_][]const u8{ "compare", "settings", "sessions", "updates", "live" }) |name| {
         const run = b.addSystemCommand(&.{ "node", b.fmt("test/{s}.js", .{name}) });
         run.setCwd(b.path("."));
         run.has_side_effects = true;

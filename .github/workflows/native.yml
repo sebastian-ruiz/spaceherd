@@ -1,0 +1,193 @@
+# Builds and tests the native macOS and Linux apps. A tag such as native-v0.2.0
+# also publishes them as a GitHub pre-release: not the "latest" release, which
+# is where the Electron app looks for its updates.
+
+name: Native
+
+on:
+  push:
+    branches: [native]
+    tags: ['native-v*']
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  # v1.4.0
+  GHOSTTY_COMMIT: 83fb95624b0439ee660c2679b43b38c8b63769cd
+
+jobs:
+  mac:
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      GHOSTTY: ${{ github.workspace }}/ghostty
+      ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/zig-cache
+      UNIVERSAL: 1
+    steps:
+      - uses: actions/checkout@v7
+      - &tag
+        name: Check the tag matches native/VERSION
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "native-v$(cat native/VERSION)"
+      - &ghostty
+        uses: actions/checkout@v7
+        with:
+          repository: ghostty-org/ghostty
+          ref: ${{ env.GHOSTTY_COMMIT }}
+          path: ghostty
+      - name: Install Zig, herdr, VS Code's command and the Metal compiler
+        run: |
+          get() { curl -sSfL --retry 5 --retry-all-errors -o "$3" "$1"; echo "$2  $3" | shasum -a 256 -c; }
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          get https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz 75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d zig.tar.xz
+          tar xf zig.tar.xz
+          ln -s "$PWD/zig-aarch64-macos-0.17.1/zig" bin/zig
+          get https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-aarch64 fb77c2232a05a8035421382c894392f4174e4e38a18e48af3dd0290157c3a7e2 bin/herdr
+          chmod +x bin/herdr
+          curl -sSfL --retry 5 --retry-all-errors -o code.zip https://update.code.visualstudio.com/latest/cli-darwin-arm64/stable
+          unzip -q code.zip -d bin
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+          xcodebuild -downloadComponent MetalToolchain
+      - uses: actions/cache@v6
+        with:
+          path: |
+            zig-cache
+            ghostty/macos/GhosttyKit.xcframework
+            ghostty/zig-out/share
+          key: mac-${{ env.GHOSTTY_COMMIT }}-xcode26.3-1
+      - name: Build
+        run: ./macos/build.sh release && ./macos/build.sh test && ./macos/package.sh
+      - name: Test the core
+        run: cd core && zig build test
+      - name: Test the app
+        run: ./macos/test.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-mac
+          if-no-files-found: error
+          path: macos/build/dist/*
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-24.04
+          - arch: arm64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    # A plain 24.04: the runner's own has packages users don't have.
+    container: ubuntu:24.04
+    env:
+      DEPS: /opt/spaceherd-deps
+    steps:
+      - name: Install git
+        run: apt-get update -q && apt-get install -y -q --no-install-recommends git ca-certificates curl
+      - uses: actions/checkout@v7
+      - *tag
+      - *ghostty
+      - run: bash linux/setup.sh
+      - uses: actions/cache@v6
+        id: libs
+        with:
+          path: /opt/spaceherd-deps
+          key: linux-libs-${{ matrix.arch }}-${{ hashFiles('linux/libs.sh', 'linux/setup.sh') }}
+      - name: Build our own GTK
+        if: steps.libs.outputs.cache-hit != 'true'
+        run: bash linux/libs.sh
+      - uses: actions/cache@v6
+        with:
+          path: /opt/zig-global
+          key: linux-zig-${{ matrix.arch }}-${{ env.GHOSTTY_COMMIT }}
+      - name: Build the packages
+        run: |
+          export GHOSTTY="$PWD/ghostty" ZIG_GLOBAL_CACHE_DIR=/opt/zig-global
+          ./linux/package.sh release
+          WORK=$PWD/linux/build/test OPTIMIZE=ReleaseFast ./linux/package.sh test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-linux-${{ matrix.arch }}
+          if-no-files-found: error
+          path: linux/build/dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-linux-${{ matrix.arch }}
+          if-no-files-found: error
+          path: linux/build/test/dist/*
+          retention-days: 3
+
+  # On the runner itself, which has AppArmor like a user's computer: installs
+  # the packages with apt and tests the installed app.
+  linux-test:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-24.04
+          - arch: arm64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-linux-${{ matrix.arch }}'
+          path: debs
+          merge-multiple: true
+      - name: Install the packages and what the tests need
+        run: |
+          sudo bash linux/setup.sh test
+          sudo apt-get install -y -q --no-install-recommends ./debs/*.deb
+      - name: WebKit's sandbox is blocked without our AppArmor profile
+        run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns
+          sudo aa-status | grep spaceherd
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
+      - name: Test the installed app
+        run: APP=/opt/spaceherd-native-test/bin/spaceherd ./linux/test.sh
+      - name: The release starts too, and the packages can be removed
+        run: |
+          mkdir -p /tmp/home
+          code=0
+          HOME=/tmp/home SHELL=/bin/sh LIBGL_ALWAYS_SOFTWARE=1 timeout -s TERM 10 dbus-run-session -- xvfb-run -a spaceherd-native 2> /tmp/app.log || code=$?
+          test $code = 124 || { cat /tmp/app.log; exit 1; }
+          sudo apt-get remove -y -q spaceherd-native spaceherd-native-test
+          ! sudo aa-status | grep spaceherd
+          test ! -e /opt/spaceherd-native
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [mac, linux, linux-test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: dist
+          merge-multiple: true
+      # The updater only installs files signed with this key.
+      - name: Sign the update files
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/sign-update.js dist "$(cat native/VERSION)"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --prerelease --verify-tag \
+            --title "Spaceherd Native ${GITHUB_REF_NAME#native-v}" --notes-file native/RELEASE.md

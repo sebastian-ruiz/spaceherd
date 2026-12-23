@@ -15,6 +15,7 @@ const herdr = @import("herdr.zig");
 const core_mod = @import("core.zig");
 const Core = core_mod.Core;
 const Machine = core_mod.Machine;
+const Updates = @import("updates.zig").Updates;
 
 const poll_ms = 1500;
 const sync_ms = 15000;
@@ -36,6 +37,7 @@ pub const Runtime = struct {
     shared_dir: []const u8,
     links: std.ArrayList(*Link) = .empty,
     tasks: Io.Group = .init,
+    updates: ?*Updates = null,
     wakeup: *const fn (?*anyopaque) callconv(.c) void,
     userdata: ?*anyopaque,
 
@@ -51,6 +53,7 @@ pub const Runtime = struct {
         r.gpa = gpa;
         r.links = .empty;
         r.tasks = .init;
+        r.updates = null;
         r.wakeup = wakeup;
         r.userdata = userdata;
         r.env = try environ.createMap(a);
@@ -85,6 +88,7 @@ pub const Runtime = struct {
     pub fn destroy(r: *Runtime) void {
         // The sync task adds links, so it ends before they do.
         r.tasks.cancel(r.io);
+        if (r.updates) |u| u.deinit();
         for (r.links.items) |l| {
             l.tasks.cancel(r.io);
             l.arena.deinit();
@@ -203,19 +207,19 @@ pub const Runtime = struct {
         return error.FileNotFound;
     }
 
-    const Output = struct {
+    pub const Output = struct {
         ok: bool,
         code: u32,
         out: []u8,
         err: []u8,
-        fn free(o: Output, gpa: Allocator) void {
+        pub fn free(o: Output, gpa: Allocator) void {
             gpa.free(o.out);
             gpa.free(o.err);
         }
     };
 
     /// Runs a program to its end, with `stdin` as its input.
-    fn run(r: *Runtime, argv: []const []const u8, stdin: ?[]const u8) !Output {
+    pub fn run(r: *Runtime, argv: []const []const u8, stdin: ?[]const u8) !Output {
         var arena: std.heap.ArenaAllocator = .init(r.gpa);
         defer arena.deinit();
         const args = try arena.allocator().dupe([]const u8, argv);

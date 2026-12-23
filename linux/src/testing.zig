@@ -116,6 +116,7 @@ fn handle(a: std.mem.Allocator, r: json.Value, js: *std.json.Stringify) !void {
             try field(js, "focus", if (app.terminalFocused()) "herdr" else if (code_views.hasFocus()) "vscode" else if (w.getFocus()) |f| std.mem.span(gobject.typeNameFromInstance(@ptrCast(@alignCast(f)))) else "none");
             try field(js, "exited", app.herdrExited());
             try field(js, "badge", app.badge);
+            try field(js, "update", app.updateLabel(a));
             try field(js, "dark", app.is_dark);
             try field(js, "dragged", @as([]const u8, code_views.dragged orelse ""));
             try field(js, "size", try std.fmt.allocPrint(a, "{d}x{d}", .{ grid.columns, grid.rows }));

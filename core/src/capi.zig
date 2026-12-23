@@ -172,6 +172,24 @@ export fn spaceherd_code_command(r: *Runtime, install: bool) void {
     check(r.codeCommand(install));
 }
 
+export fn spaceherd_start_updates(r: *Runtime, version: [*:0]const u8, target: [*:0]const u8, url: ?[*:0]const u8, key: ?[*:0]const u8) void {
+    var o: core.updates.Options = .{ .version = span(version), .target = span(target) };
+    if (url) |x| {
+        o.url = span(x);
+        o.first_check_ms = 500;
+    }
+    if (key) |x| o.key = span(x);
+    check(core.updates.Updates.start(r, o));
+}
+
+export fn spaceherd_check_updates(r: *Runtime) void {
+    if (r.updates) |u| u.check();
+}
+
+export fn spaceherd_restart_to_update(r: *Runtime) void {
+    if (r.updates) |u| u.restart();
+}
+
 export fn spaceherd_find_sequence(r: *Runtime) ?[*:0]u8 {
     var arena: std.heap.ArenaAllocator = .init(gpa);
     defer arena.deinit();

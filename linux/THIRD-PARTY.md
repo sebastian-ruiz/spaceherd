@@ -25,3 +25,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The `.deb` also has these libraries next to the app, unchanged. Their licences are in the `licenses` folder beside this
+file, and [`libs.sh`](https://github.com/sebastian-ruiz/spaceherd/blob/native/linux/libs.sh) says where their source
+comes from and how they were built. You can put your own builds of them in the app's `lib` folder.
+
+| Library | Licence |
+|---|---|
+| GTK 4.18, libadwaita 1.7 | LGPL 2.1 or later |
+| Pango 1.56 | LGPL 2.0 or later |
+| cairo 1.18 | LGPL 2.1 or MPL 1.1 |
+| HarfBuzz 13, libwayland 1.24, gtk4-layer-shell | MIT |

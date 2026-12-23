@@ -1,25 +1,27 @@
 #!/bin/bash
-# Builds SpaceherdDev on Linux; with `release` Spaceherd, and with `test` a
-# copy the tests can look inside. Each has its own app ID, so they can run side
-# by side.
+# Builds SpaceherdDev on Linux; with `release` "Spaceherd Native", and with
+# `test` a copy the tests can look inside. Each has its own app ID, so they can
+# run side by side, also with the Electron app.
 #   GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh [release|test]
 # GHOSTTY is a checkout of Ghostty's v1.4.0 tag; it is copied, not changed.
-# PREFIX is where the app goes (default: build/<name>). With LIBS set to a
-# folder of our own GTK (ubuntu-24.04/), the app looks for libraries there.
+# PREFIX is where the app goes (default: build/<name>), and INSTALLED where it
+# will be once a package is installed (default: PREFIX). With LIBS set to a
+# folder of our own GTK (libs.sh), the app looks for libraries there.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(dirname "$here")
 : "${GHOSTTY:?set GHOSTTY to a checkout of the v1.4.0 tag}"
 zig="${ZIG:-zig}"
 work="${WORK:-$here/build}"
 
-id=io.github.sebastian-ruiz.spaceherd.native testing=false
+id=io.github.sebastian-ruiz.spaceherd.native testing=false updates=false
 case "${1:-dev}" in
   dev) name=SpaceherdDev id=$id.dev ;;
-  release) name=Spaceherd ;;
+  release) name="Spaceherd Native" updates=true ;;
   test) name="Spaceherd Test" id=$id.test testing=true ;;
   *) echo "usage: build.sh [release|test]" >&2; exit 1 ;;
 esac
 prefix="${PREFIX:-$work/${name// /}}"
+installed="${INSTALLED:-$prefix}"
 
 # Ghostty's source, with our patch and files.
 src="$work/ghostty"
@@ -38,6 +40,8 @@ cat > "$src/src/apprt/gtk/spaceherd/options.zig" <<Z
 pub const name = "$name";
 pub const app_id = "$id";
 pub const testing = $testing;
+pub const updates = $updates;
+pub const version = "$(cat "$repo/native/VERSION")";
 Z
 
 # The system's font libraries: a bundled fontconfig clashes with GTK's.
@@ -60,8 +64,8 @@ fi
 for s in 16 32 48 128 256 512; do
   install -Dm644 "$repo/build/icons/${s}x$s.png" "$prefix/share/icons/hicolor/${s}x$s/apps/$id.png"
 done
-sed -e "s|@NAME@|$name|; s|@ID@|$id|g; s|@EXEC@|$prefix/bin/spaceherd|" "$here/spaceherd.desktop" > "$prefix/share/applications/$id.desktop"
-sed -e "s|@NAME@|$id|g; s|@EXEC@|$prefix/bin/spaceherd|" "$here/spaceherd.apparmor" > "$prefix/share/doc/spaceherd/apparmor"
+sed -e "s|@NAME@|$name|; s|@ID@|$id|g; s|@EXEC@|$installed/bin/spaceherd|" "$here/spaceherd.desktop" > "$prefix/share/applications/$id.desktop"
+sed -e "s|@NAME@|$id|g; s|@EXEC@|$installed/bin/spaceherd|" "$here/spaceherd.apparmor" > "$prefix/share/doc/spaceherd/apparmor"
 cp "$repo/LICENSE" "$here/THIRD-PARTY.md" "$prefix/share/doc/spaceherd/"
 if ldd "$prefix/bin/spaceherd" | grep 'not found'; then exit 1; fi
 echo "built $prefix"

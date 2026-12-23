@@ -1,41 +1,59 @@
 #!/bin/bash
-# Builds SpaceherdDev.app; with `release` Spaceherd.app, and with `test` a copy
-# the tests can control. Each has its own app ID, so they can run side by side.
+# Builds SpaceherdDev.app; with `release` "Spaceherd Native.app", and with
+# `test` a copy the tests can control. Each has its own app ID, so they can run
+# side by side, also with the Electron app.
 #   GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh [release|test]
 # GHOSTTY is a checkout of Ghostty's v1.4.0 tag. Needs Xcode 26 and its Metal
-# Toolchain (xcodebuild -downloadComponent MetalToolchain).
+# Toolchain (xcodebuild -downloadComponent MetalToolchain). With UNIVERSAL=1 the
+# app is for Intel Macs too.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${GHOSTTY:?set GHOSTTY to a checkout of the v1.4.0 tag}"
 zig="${ZIG:-zig}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
-kit="$GHOSTTY/macos/GhosttyKit.xcframework/macos-arm64"
-if [ ! -d "$kit" ]; then
-  (cd "$GHOSTTY" && "$zig" build -Doptimize=ReleaseFast -Demit-xcframework=true \
-    -Dxcframework-target=native -Demit-macos-app=false -Dsentry=false)
+if [ -n "${UNIVERSAL:-}" ]; then
+  archs=(arm64 x86_64) kits=(macos-arm64_x86_64) target=universal
+else
+  archs=(arm64) kits=(macos-arm64 macos-arm64_x86_64) target=native
 fi
-(cd ../core && "$zig" build -Doptimize=ReleaseSafe -Dtarget=aarch64-macos.14.0 -Dcompiler-rt=false --prefix ../macos/build/core)
+find_kit() {
+  kit=
+  for k in "${kits[@]}"; do [ -z "$kit" ] && [ -d "$GHOSTTY/macos/GhosttyKit.xcframework/$k" ] && kit="$GHOSTTY/macos/GhosttyKit.xcframework/$k"; done
+  [ -n "$kit" ]
+}
+if ! find_kit; then
+  (cd "$GHOSTTY" && "$zig" build -Doptimize=ReleaseFast -Demit-xcframework=true \
+    -Dxcframework-target=$target -Demit-macos-app=false -Dsentry=false)
+  find_kit
+fi
 
 id=io.github.sebastian-ruiz.spaceherd.native flags=()
 case "${1:-dev}" in
   dev) name=SpaceherdDev id=$id.dev ;;
-  release) name=Spaceherd ;;
+  release) name="Spaceherd Native" flags=(-D UPDATES) ;;
   test) name="Spaceherd Test" id=$id.test flags=(-D TESTING) ;;
   *) echo "usage: build.sh [release|test]" >&2; exit 1 ;;
 esac
-version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' ../package.json)
+version=$(cat ../native/VERSION)
 app="build/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/web" build/module
-cp build/core/include/spaceherd.h build/module/
+cp ../core/include/spaceherd.h build/module/
 printf 'module SpaceherdCore { header "spaceherd.h" export * }\n' > build/module/module.modulemap
 
 frameworks=()
 for f in Carbon Metal QuartzCore CoreText IOSurface UniformTypeIdentifiers GameController WebKit UserNotifications; do frameworks+=(-framework "$f"); done
-xcrun swiftc -swift-version 5 -O -target arm64-apple-macos14.0 -module-name Spaceherd ${flags[@]+"${flags[@]}"} \
-  -I "$kit/Headers" -I build/module Sources/*.swift "$kit/libghostty-internal.a" build/core/lib/libspaceherd.a -lc++ \
-  "${frameworks[@]}" -o "$app/Contents/MacOS/Spaceherd"
+programs=()
+for arch in "${archs[@]}"; do
+  (cd ../core && "$zig" build -Doptimize=ReleaseSafe -Dtarget="${arch/arm64/aarch64}-macos.14.0" -Dcompiler-rt=false --prefix "../macos/build/core-$arch")
+  out="build/spaceherd-${1:-dev}-$arch"
+  xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos14.0" -module-name Spaceherd ${flags[@]+"${flags[@]}"} \
+    -I "$kit/Headers" -I build/module Sources/*.swift "$kit"/*ghostty-internal.a "build/core-$arch/lib/libspaceherd.a" -lc++ \
+    "${frameworks[@]}" -o "$out"
+  programs+=("$out")
+done
+lipo -create "${programs[@]}" -output "$app/Contents/MacOS/Spaceherd"
 
 sed -e "s/@NAME@/$name/; s/@ID@/$id/; s/@VERSION@/$version/" Info.plist > "$app/Contents/Info.plist"
 cp ../core/web/*.js "$app/Contents/Resources/web/"

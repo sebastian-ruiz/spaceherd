@@ -3,6 +3,7 @@
 #include "spaceherd.h"
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -41,6 +42,9 @@ int main(void) {
     else if (!strcmp(line, "drop")) { const char *f[] = {arg}; print(spaceherd_drop(s, NULL, NULL, f, 1)); }
     else if (!strcmp(line, "config")) print(spaceherd_config(s));
     else if (!strcmp(line, "env")) print(spaceherd_env(s));
+    else if (!strcmp(line, "updates")) spaceherd_start_updates(s, "1.2.0", arg, getenv("UPDATE_URL"), getenv("UPDATE_KEY"));
+    else if (!strcmp(line, "check")) spaceherd_check_updates(s);
+    else if (!strcmp(line, "restart")) spaceherd_restart_to_update(s);
     else if (!strcmp(line, "quit")) break;
   }
   spaceherd_free(s);
