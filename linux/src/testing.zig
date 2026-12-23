@@ -79,7 +79,7 @@ fn evaluated(_: *code_views.Entry, value: ?*webkit.Value, data: ?*anyopaque) voi
 }
 
 fn handle(a: std.mem.Allocator, r: json.Value, js: *std.json.Stringify) !void {
-    const Op = enum { text, state, cell, link, drop, menu, idle, clicked, log, quit };
+    const Op = enum { text, state, cell, link, drop, menu, idle, busy, clicked, log, quit };
     const surface = app.currentSurface() orelse return js.write("no terminal");
     const c = surface.core() orelse return js.write("no terminal");
     switch (std.meta.stringToEnum(Op, json.str(r, "op") orelse "") orelse return js.write("unknown op")) {
@@ -156,6 +156,11 @@ fn handle(a: std.mem.Allocator, r: json.Value, js: *std.json.Stringify) !void {
             code_views.closeIdle(std.math.maxInt(i64));
             try js.write("ok");
         },
+        // From now on there's always a frame to draw, as on a slow computer.
+        .busy => {
+            _ = glib.idleAddFull(120, &alwaysBusy, null, null);
+            try js.write("ok");
+        },
         .clicked => {
             app.clickedNotification(json.str(r, "machine") orelse "", json.str(r, "workspace") orelse "");
             try js.write("ok");
@@ -170,6 +175,9 @@ fn handle(a: std.mem.Allocator, r: json.Value, js: *std.json.Stringify) !void {
             try js.write("ok");
         },
     }
+}
+fn alwaysBusy(_: ?*anyopaque) callconv(.c) c_int {
+    return @intFromBool(app.window() != null);
 }
 fn field(js: *std.json.Stringify, name: []const u8, value: anytype) !void {
     try js.objectField(name);

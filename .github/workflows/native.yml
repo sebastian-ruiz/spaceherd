@@ -25,6 +25,7 @@ env:
 jobs:
   mac:
     runs-on: macos-26
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       GHOSTTY: ${{ github.workspace }}/ghostty
@@ -47,7 +48,7 @@ jobs:
           get() { curl -sSfL --retry 5 --retry-all-errors -o "$3" "$1"; echo "$2  $3" | shasum -a 256 -c; }
           mkdir -p "$RUNNER_TEMP/bin"
           cd "$RUNNER_TEMP"
-          get https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz 75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d zig.tar.xz
+          bash "$GITHUB_WORKSPACE/linux/zig.sh" zig-aarch64-macos-0.17.1.tar.xz 75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d zig.tar.xz
           tar xf zig.tar.xz
           ln -s "$PWD/zig-aarch64-macos-0.17.1/zig" bin/zig
           get https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-aarch64 fb77c2232a05a8035421382c894392f4174e4e38a18e48af3dd0290157c3a7e2 bin/herdr
@@ -96,6 +97,7 @@ jobs:
       - *tag
       - *ghostty
       - run: bash linux/setup.sh
+        timeout-minutes: 15
       - uses: actions/cache@v6
         id: libs
         with:

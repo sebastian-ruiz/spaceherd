@@ -373,7 +373,7 @@ fn terminalClosed(s: *Surface, _: ?*anyopaque) callconv(.c) void {
     const c = s.core() orelse return;
     if (!c.child_exited or s != surface) return;
     // Not from inside the old terminal's key handler.
-    _ = glib.idleAdd(&reattach, null);
+    soon(&reattach);
 }
 fn reattach(_: ?*anyopaque) callconv(.c) c_int {
     if (exited_label.as(gtk.Widget).getVisible() != 0 and !quitting) attach();
@@ -985,8 +985,12 @@ pub fn quit() void {
     // Lets VS Code save first.
     code_views.closeAll(&closeWindow);
 }
+/// Not when idle: a slow computer that keeps drawing never is.
+fn soon(f: *const fn (?*anyopaque) callconv(.c) c_int) void {
+    _ = glib.idleAddFull(glib.PRIORITY_DEFAULT, f, null, null);
+}
 fn closeWindow() void {
-    _ = glib.idleAdd(&closeWindowNow, null);
+    soon(&closeWindowNow);
 }
 fn closeWindowNow(_: ?*anyopaque) callconv(.c) c_int {
     if (ratio_save != 0) {

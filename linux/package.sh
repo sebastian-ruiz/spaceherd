@@ -45,8 +45,9 @@ echo "/etc/apparmor.d/$package" > "$root/DEBIAN/conffiles"
 # The system's libraries it needs, with the versions 24.04 has.
 stub=$(mktemp -d); trap 'rm -rf "$stub"' EXIT
 mkdir "$stub/debian"; printf 'Source: x\n\nPackage: x\nArchitecture: any\n' > "$stub/debian/control"
-needs=$(cd "$stub" && dpkg-shlibdeps -O --ignore-missing-info "-l$root$app/lib" "$root$app/bin/spaceherd" "$root$app"/lib/*.so* 2>/dev/null | sed -n 's/^shlibs:Depends=//p')
+needs=$(cd "$stub" && dpkg-shlibdeps -O --ignore-missing-info "-l$root$app/lib" "$root$app/bin/spaceherd" "$root$app"/lib/*.so* 2>/dev/null | sed -n 's/^shlibs:Depends=//p' | sed -E 's/libjpeg8[^,]*, //')
 [ -n "$needs" ]
+case $needs in *libjpeg*) echo "still needs Ubuntu's libjpeg" >&2; exit 1 ;; esac
 cat > "$root/DEBIAN/control" <<C
 Package: $package
 Version: $version

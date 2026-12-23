@@ -85,7 +85,8 @@ try:
     app.copied('before')
     app.run("printf '\\033]52;c;%s\\a' $(printf copied | base64)")
     check('a program in herdr can copy', app.wait(lambda: app.copied() == 'copied', 5), app.copied())
-    check('quits cleanly', app.stop() == 0)
+    app.call('busy')
+    check('quits cleanly, also when always drawing', app.stop() == 0)
 finally:
     app.cleanup()
 finish()
