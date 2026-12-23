@@ -17,25 +17,47 @@ GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh
 build/SpaceherdDev/bin/spaceherd
 ```
 
-`./build.sh release` builds Spaceherd rather than SpaceherdDev. They have their own app IDs, so both can run.
-
-**Ubuntu 24.04** has an older GTK. [ubuntu-24.04](../native/ubuntu-24.04) builds a newer one, which goes into the
-app's own `lib` folder:
-
-```
-sudo apt install patchelf
-LIBS=/opt/spaceherd/lib GHOSTTY=… ./build.sh      # with PKG_CONFIG_PATH and so on, as in ubuntu-24.04/build.sh
-```
+`./build.sh release` builds "Spaceherd Native" rather than SpaceherdDev. They have their own app IDs, so both can run.
 
 **Ubuntu 23.10 and later** only let programs with an AppArmor profile use the sandbox WebKitGTK runs pages in. Without
-it, VS Code's side can't start, and the app says so. The build writes a profile for where it put the app:
+it, VS Code's side can't start, and the app says so. The `.deb` installs a profile. A build from source writes one for
+where it put the app:
 
 ```
 sudo cp build/SpaceherdDev/share/doc/spaceherd/apparmor /etc/apparmor.d/spaceherd-dev
 sudo apparmor_parser -r /etc/apparmor.d/spaceherd-dev
 ```
 
-This follows Ubuntu's own profiles for WebKit apps, but hasn't been tried yet: the tests run in containers.
+## The `.deb`
+
+`package.sh` makes one package for Ubuntu 24.04 and later. It has to run on 24.04, whose GTK is too old for Ghostty, so
+`libs.sh` first builds newer libraries. They go next to the app in `/opt/spaceherd-native`, and nothing on the system is
+replaced:
+
+| Ours | 24.04 has |
+|---|---|
+| GTK 4.18.6 | 4.14 |
+| libadwaita 1.7.12 | 1.5 |
+| Pango 1.56.3 | 1.52 |
+| HarfBuzz 13.2.1 | 8.3 |
+| cairo 1.18.4 | 1.18.0 |
+| libwayland 1.24.0 | 1.22 |
+| gtk4-layer-shell (built by Ghostty) | none |
+
+WebKitGTK, GLib and the rest are Ubuntu's own and get its security updates. Ours don't, so a security fix in one of these
+seven means a new release of the app.
+
+```
+docker build -t spaceherd-linux .     # setup.sh and libs.sh, in Ubuntu 24.04
+docker run --rm -v "$PWD/..:/repo" -v ~/src/ghostty:/ghostty:ro -u root spaceherd-linux \
+  env GHOSTTY=/ghostty /repo/linux/package.sh
+```
+
+There is no AppImage. It would have to bring WebKitGTK itself, which looks for its helper programs in fixed places, and
+it couldn't install the AppArmor profile.
+
+**Updates:** the menu shows a new version. Choosing it downloads the new `.deb`, checks its signature, and installs it
+with `apt` after the system's password prompt.
 
 ## Notes
 
@@ -51,5 +73,6 @@ This follows Ubuntu's own profiles for WebKit apps, but hasn't been tried yet: t
 ## Test
 
 `./build.sh test && ./test.sh` runs the tests on X11 (Xvfb) and Wayland (Weston), with their own herdr, VS Code server,
-clipboard and home folder. `APP` names the program if `PREFIX` was set. The test build takes commands on a socket; the
+clipboard and home folder. `setup.sh test` installs what they need. `APP` names the program if `PREFIX` was set, or if
+you installed the package that `./package.sh test` makes. The test build takes commands on a socket; the
 others don't have that code.

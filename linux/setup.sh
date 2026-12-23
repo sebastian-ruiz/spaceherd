@@ -4,7 +4,8 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 get() { # URL SHA256 FILE
-  curl -sSfL --retry 5 --retry-all-errors -o "$3" "$1"
+  echo "downloading ${1##*/}"
+  curl -sSfL --connect-timeout 20 --max-time 300 --retry 5 --retry-all-errors -o "$3" "$1"
   echo "$2  $3" | sha256sum -c --quiet
 }
 arch=$(uname -m)
@@ -19,7 +20,7 @@ if [ "${1:-}" = test ]; then
   get "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-linux-$arch" $herdr /usr/local/bin/herdr
   chmod +x /usr/local/bin/herdr
   # The newest one: users get that too.
-  curl -sSfL --retry 5 --retry-all-errors "https://update.code.visualstudio.com/latest/cli-linux-$code/stable" | tar xz -C /usr/local/bin
+  curl -sSfL --connect-timeout 20 --retry 5 --retry-all-errors "https://update.code.visualstudio.com/latest/cli-linux-$code/stable" | tar xz -C /usr/local/bin
   exit
 fi
 apt-get install -y -q --no-install-recommends \
@@ -39,6 +40,9 @@ tar xf /tmp/zig.tar.xz -C /opt
 rm /tmp/zig.tar.xz
 ln -sf "/opt/zig-$arch-linux-0.17.1/zig" /usr/local/bin/zig
 # 24.04's blueprint-compiler is too old for Ghostty.
-[ -d /opt/blueprint ] || git clone -q --depth 1 --branch v0.20.0 https://gitlab.gnome.org/GNOME/blueprint-compiler.git /opt/blueprint
+get https://download.gnome.org/sources/blueprint-compiler/0.20/blueprint-compiler-0.20.0.tar.xz ec786d66f583e8296c845f1f82834d27b369f39d55a6380b34880493e22db382 /tmp/blueprint.tar.xz
+mkdir -p /opt/blueprint
+tar xf /tmp/blueprint.tar.xz -C /opt/blueprint --strip-components=1
+rm /tmp/blueprint.tar.xz
 printf '#!/usr/bin/python3\nimport sys; sys.path.insert(0,"/opt/blueprint")\nfrom blueprintcompiler import main\nmain.main("0.20.0",None,None)\n' > /usr/local/bin/blueprint-compiler
 chmod +x /usr/local/bin/blueprint-compiler

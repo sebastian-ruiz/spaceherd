@@ -5,22 +5,24 @@ beside it in the system's WebKit. Step 4 of [the plan](../native/PLAN.md). What
 it does with spaces, machines and alerts comes from the [shared core](../core/README.md).
 
 It uses the same `~/.config/spaceherd` as the Electron app, and has its own app
-ID, so both can be installed. It isn't signed or released yet, and doesn't
-update itself.
+ID, so both can be installed. It isn't signed with an Apple Developer ID.
 
 ## Building and testing
 
-Needs an Apple silicon Mac with macOS 14 or later, Xcode 26 with its Metal
+Building needs an Apple silicon Mac with macOS 14 or later, Xcode 26 with its Metal
 Toolchain (`xcodebuild -downloadComponent MetalToolchain`), Zig 0.17.1 and a
 checkout of Ghostty's `v1.4.0` tag.
 
 ```sh
 export GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig
 ./build.sh           # build/SpaceherdDev.app, the development version
-./build.sh release   # build/Spaceherd.app
+./build.sh release   # build/Spaceherd Native.app
 ./build.sh test      # build/Spaceherd Test.app
-./test.sh            # tests it, in about a minute; needs herdr and VS Code
+./test.sh            # tests it, in about a minute; needs herdr, VS Code and node
 ```
+
+`UNIVERSAL=1 ./build.sh release && ./package.sh` makes the `.dmg` and `.zip` of a
+release, for Intel Macs too. Only release builds look for updates.
 
 The tests use their own home folder, herdr, VS Code server and clipboard. The
 first run downloads VS Code's server into `build/vscode-cli`, and can fail while

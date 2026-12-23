@@ -13,6 +13,7 @@ the C interface in `include/spaceherd.h`, the Linux app imports the Zig module.
 - `config.zig`: `config.json` and `state.json`
 - `core.zig`: spaces, alerts and saved machines, without network access
 - `herdr.zig`, `runtime.zig`: herdr's sockets, SSH and VS Code's servers
+- `updates.zig`: finds, checks and installs new versions
 - `capi.zig`: the C interface
 - `web/`: scripts the apps run inside VS Code's pages: user settings, Quick Open,
   dragging out, saving before a page closes, and a stand-in for the CSS anchor
@@ -20,7 +21,6 @@ the C interface in `include/spaceherd.h`, the Linux app imports the Zig module.
 
 SSH machines get local ports 1000 above the configured ones, and sockets go in
 `/tmp/spaceherd2-<uid>`, so the native and Electron apps can run together.
-Updates belong to the apps.
 
 ## Building and testing
 
@@ -29,7 +29,7 @@ zig build          # zig-out/lib/libspaceherd.a and the header
 zig build test     # needs node and herdr
 ```
 
-`zig build test` runs four programs:
+`zig build test` runs five programs:
 
 - `test/compare.js` gives the same inputs to the Electron app's JavaScript and
   to `text.zig` and `config.zig`.
@@ -37,6 +37,8 @@ zig build test     # needs node and herdr
   Electron app uses.
 - `test/sessions.js` plays random sessions through the Electron app's space and
   alert code and through `core.zig`. `SEED=2` gives other sessions.
+- `test/updates.js` updates a small app from a local copy of the release list,
+  and offers it changed and mislabelled files.
 - `test/live.js` runs everything against throwaway herdr servers, with stand-ins
   for `ssh`, `code` and the download. It has its own home folder, so your herdr
   and spaceherd aren't touched.

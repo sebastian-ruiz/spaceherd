@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the .deb for Ubuntu 24.04 and later, on 24.04 and after libs.sh, in
+# Makes the .deb for Ubuntu 24.04 and Debian 13 or later, on Ubuntu 24.04 and after libs.sh, in
 # build/dist. With `test` it's the test build, as spaceherd-native-test.
 #   DEPS=/opt/spaceherd-deps GHOSTTY=~/src/ghostty ./package.sh [test]
 # The app goes to /opt with our own GTK next to it. The AppArmor profile lets
@@ -20,6 +20,9 @@ mkdir -p "$root/DEBIAN" "$root$app" "$root/usr/bin" "$root/usr/share/doc/$packag
 export PKG_CONFIG_PATH="$deps/lib/pkgconfig" GI_TYPELIB_PATH="$deps/lib/girepository-1.0" XDG_DATA_DIRS="$deps/share:/usr/local/share:/usr/share"
 LD_LIBRARY_PATH="$deps/lib" LIBS="$deps/lib" PREFIX="$root$app" INSTALLED="$app" WORK="$work" "$here/build.sh" "${1:-release}"
 
+# Debian has another version of this one, which Ubuntu's system libraries and
+# ours were built with.
+cp -L "/usr/lib/$(gcc -print-multiarch)/libjpeg.so.8" "$root$app/lib/"
 # Only the libraries it loads.
 used=$(ldd "$root$app/bin/spaceherd" | awk '{print $1}')
 for f in "$root$app"/lib/*.so*; do
@@ -34,6 +37,8 @@ mv "$root$app"/share/doc/spaceherd/* "$root/usr/share/doc/$package/"
 rm -r "$root$app/share/doc"
 mv "$root/usr/share/doc/$package/LICENSE" "$root/usr/share/doc/$package/copyright"
 cp -r "$deps/licenses" "$root/usr/share/doc/$package/"
+mkdir "$root/usr/share/doc/$package/licenses/libjpeg-turbo"
+cp /usr/share/doc/libjpeg-turbo8/copyright "$root/usr/share/doc/$package/licenses/libjpeg-turbo/"
 ln -s "$app/bin/spaceherd" "$root/usr/bin/$package"
 echo "/etc/apparmor.d/$package" > "$root/DEBIAN/conffiles"
 

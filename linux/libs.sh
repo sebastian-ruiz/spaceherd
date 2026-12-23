@@ -3,7 +3,7 @@
 # has too old, into DEPS. In this order, each needs the last.
 set -e; P=${DEPS:-/opt/spaceherd-deps}; W=${WORK:-/tmp/spaceherd-libs}; mkdir -p "$W"; cd "$W"
 get() { # URL SHA256
-  f=${1##*/}; [ -f "$f" ] || for _ in 1 2 3 4 5; do curl -sSfL -C - -o "$f.part" "$1" && mv "$f.part" "$f" && break; done
+  f=${1##*/}; [ -f "$f" ] || for _ in 1 2 3 4 5; do curl -sSfL --connect-timeout 20 --max-time 300 -C - -o "$f.part" "$1" && mv "$f.part" "$f" && break; done
   echo "$2  $f" | sha256sum -c && tar xf "$f"
 }
 get http://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.24.0.orig.tar.gz c6d416e207d4d80d2577c316ce1554062b37f6e8776f81f25fb4f5a3515590f7

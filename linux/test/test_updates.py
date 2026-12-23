@@ -16,7 +16,14 @@ server = subprocess.Popen([shutil.which('node'), os.path.join(HERE, '..', '..', 
 
 def pids():
     out = subprocess.run(['pgrep', '-f', f'^{APP}'], capture_output=True, text=True).stdout.split()
-    return [p for p in out if a.root in open(f'/proc/{p}/environ').read()]
+    found = []
+    for p in out:
+        try:
+            if a.root in open(f'/proc/{p}/environ').read():
+                found.append(p)
+        except OSError:
+            pass  # it just ended
+    return found
 
 
 try:
