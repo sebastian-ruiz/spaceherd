@@ -8,6 +8,8 @@ APP = os.path.join(HERE, '..', 'build', 'Spaceherd Test.app', 'Contents', 'MacOS
 # VS Code's server is a large download, so it is kept.
 CLI = os.path.join(HERE, '..', 'build', 'vscode-cli')
 HERDR = shutil.which('herdr')
+# RUN_WITH='arch -x86_64' tests the Intel half of a universal build.
+RUN_WITH = os.environ.get('RUN_WITH', '').split()
 CODE = shutil.which('code')
 
 
@@ -68,7 +70,7 @@ class App:
         self.port = free_port()
         self.env['TEST_PORT'] = str(self.port)
         self.log = open(self.path('app.log'), 'a')
-        self.process = subprocess.Popen([APP], env=self.env, cwd=self.root, stdout=self.log, stderr=self.log)
+        self.process = subprocess.Popen([*RUN_WITH, APP], env=self.env, cwd=self.root, stdout=self.log, stderr=self.log)
         return self.wait(lambda: '> ' in self.call('text') and 'spaces' in self.call('text'), 20)
 
     def call(self, op, **args):

@@ -30,7 +30,7 @@
    - Still open: a real input method (composed text was simulated) and trackpad scrolling.
    - Linux: herdr and VS Code run side by side in Ghostty's GTK app with a small patch, on X11 and Wayland (Ubuntu 26.04, ARM64 container, no GPU). Keys, mouse, paste, Kitty images, focus, divider and VS Code previews work.
    - Ghostty's window-wide shortcuts beat VS Code's, so the patch removes them; the terminal still handles its own. Ctrl+Enter must be unbound.
-   - Ubuntu 24.04 passes the same tests on X11 and Wayland, with seven newer libraries of our own beside the app ([`ubuntu-24.04/`](ubuntu-24.04/README.md)).
+   - Ubuntu 24.04 passes the same tests on X11 and Wayland, with seven newer libraries of our own beside the app ([how](../linux/README.md#the-deb)).
    - Building on Linux needs blueprint-compiler 0.20 (Ubuntu 26.04 has 0.19) and the system's font libraries; Ghostty's bundled copy clashes with GTK's.
    - Still open on Linux: a real desktop with a GPU, including idle CPU with VS Code's Welcome page open, x86-64, and a real input method.
 3. **Shared core, with tests: done** (22 Dec 2026, in [`core/`](../core/README.md)).
@@ -50,7 +50,13 @@
    - Ubuntu 23.10 and later block WebKit's sandbox for programs without an AppArmor profile, which would end the whole app. The app now checks first and says what to do, and the build writes a profile like the ones Ubuntu ships for its own WebKit apps. The `.deb` has to install it.
    - herdr starts directly rather than through a shell: for a shell command on Linux, Ghostty 1.4.0 reads memory it already freed.
    - Still open: a real desktop with a GPU, x86-64, the AppArmor profile, a real input method, real notifications and the dock's count, a real SSH machine, and typing right after dragging a file from VS Code on Wayland (the test compositor keeps the keyboard until the next click).
-6. **Ship.** CI for both systems and architectures; `.dmg`, `.deb` and AppImage, with updates signed by the existing key. New bundle IDs, so they run beside the Electron app until they match it. The `.deb` supports Ubuntu 24.04 and later, and carries our own GTK in `/opt/spaceherd`.
+6. **Ship: built, not released yet** (23 Dec 2026).
+   - One `.deb` for Ubuntu 24.04, Ubuntu 26.04 and Debian 13, about 22 MB. It carries our own GTK in `/opt/spaceherd-native` and installs the AppArmor profile. All tests pass with the installed package on all three (ARM64 containers).
+   - A `.dmg` for macOS 14 and later, about 20 MB, for Apple silicon and Intel.
+   - Updates from the menu, signed with the existing key. On macOS the app replaces itself; on Linux `apt` installs the new `.deb` after a password prompt. The same code does both, in the shared core.
+   - The released app is called "Spaceherd Native", with its own ID, so it can be installed beside the Electron app until it replaces it.
+   - CI builds and tests every push to `native`. A `native-v…` tag publishes a pre-release, which the Electron app's updater doesn't see.
+   - No AppImage: it would have to bring WebKitGTK itself, which looks for its helper programs in fixed places, and it can't install the AppArmor profile.
 
 ## Risks
 - **WebKitGTK is still the weaker side.** Try the Linux app on a real desktop with a GPU before shipping it.
@@ -58,7 +64,7 @@
 - **Keep Microsoft's VS Code server.** Open-source builds (code-server, openvscode-server) could be patched by us, but can't use Microsoft's Marketplace or extensions such as Remote SSH.
 - **If WebKit fails:** embed Chromium (CEF), on Linux only if macOS passes. That adds a large download, and fitting it into GTK4 on Wayland is hard, so it gets its own test first. Otherwise that system stays on Electron.
 - **Tauri doesn't avoid this:** its stable version uses the same WebKit views, with GTK 3 on Linux, which can't share a process with Ghostty's GTK 4. Its Chromium runtime is still alpha; look at it again only if we need Chromium.
-- **Our own GTK on Ubuntu 24.04:** Ghostty needs GTK 4.18 and libadwaita 1.7, so we ship those and what they need: Pango, HarfBuzz, cairo, libwayland and gtk4-layer-shell, about 30 MB before compression. WebKitGTK and GLib stay Ubuntu's. We have to release fixes for our seven ourselves, and test again when Ubuntu updates WebKitGTK.
+- **Our own GTK on Ubuntu 24.04:** Ghostty needs GTK 4.18 and libadwaita 1.7, so we ship those and what they need: Pango, HarfBuzz, cairo, libwayland and gtk4-layer-shell, about 30 MB before compression. WebKitGTK and GLib stay Ubuntu's. We have to release fixes for ours ourselves, and test again when Ubuntu updates WebKitGTK.
 - **Upkeep:** Ghostty's internals change between releases, and Zig is not yet 1.0. Expect work at each upgrade, mostly in the Linux patches.
 - VS Code state kept in Electron's browser storage won't carry over.
 
@@ -66,5 +72,4 @@
 Every README feature works natively on both systems, and both have been used daily without going back.
 
 ## Open questions
-- Which Linux distributions to support besides Ubuntu 24.04 and later.
 - If VS Code fails in WebKitGTK: Chromium, or stay on Electron on Linux.

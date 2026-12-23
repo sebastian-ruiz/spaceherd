@@ -30,7 +30,7 @@ sudo apparmor_parser -r /etc/apparmor.d/spaceherd-dev
 
 ## The `.deb`
 
-`package.sh` makes one package for Ubuntu 24.04 and later. It has to run on 24.04, whose GTK is too old for Ghostty, so
+`package.sh` makes one package for Ubuntu 24.04 and 26.04 and Debian 13. It has to run on Ubuntu 24.04, whose GTK is too old for Ghostty, so
 `libs.sh` first builds newer libraries. They go next to the app in `/opt/spaceherd-native`, and nothing on the system is
 replaced:
 
@@ -43,9 +43,10 @@ replaced:
 | cairo 1.18.4 | 1.18.0 |
 | libwayland 1.24.0 | 1.22 |
 | gtk4-layer-shell (built by Ghostty) | none |
+| libjpeg-turbo 2.1.5 (Ubuntu's own, as Debian has another version) | 2.1.5 |
 
 WebKitGTK, GLib and the rest are Ubuntu's own and get its security updates. Ours don't, so a security fix in one of these
-seven means a new release of the app.
+eight means a new release of the app.
 
 ```
 docker build -t spaceherd-linux .     # setup.sh and libs.sh, in Ubuntu 24.04

@@ -70,6 +70,8 @@ jobs:
         run: cd core && zig build test
       - name: Test the app
         run: ./macos/test.sh
+      - name: Test the Intel half with Rosetta
+        run: RUN_WITH='arch -x86_64' ./macos/test.sh
       - uses: actions/upload-artifact@v7
         with:
           name: native-mac
@@ -131,6 +133,7 @@ jobs:
   # the packages with apt and tests the installed app.
   linux-test:
     needs: linux
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -168,9 +171,36 @@ jobs:
           ! sudo aa-status | grep spaceherd
           test ! -e /opt/spaceherd-native
 
+  # The other systems it supports, in containers: WebKit's sandbox needs what the
+  # options and the sysctl allow.
+  linux-distros:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:26.04', 'debian:13']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-linux-amd64'
+          path: debs
+          merge-multiple: true
+      - name: Install the packages and test the app
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          docker run --rm --cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --security-opt systempaths=unconfined -v "$PWD:/repo" ${{ matrix.image }} bash -ec '
+              bash /repo/linux/setup.sh test
+              apt-get install -y -q --no-install-recommends /repo/debs/*.deb
+              useradd -m u
+              su u -c "APP=/opt/spaceherd-native-test/bin/spaceherd /repo/linux/test.sh"'
+
   release:
     if: github.ref_type == 'tag'
-    needs: [mac, linux, linux-test]
+    needs: [mac, linux, linux-test, linux-distros]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

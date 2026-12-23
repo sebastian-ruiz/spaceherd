@@ -36,3 +36,4 @@ comes from and how they were built. You can put your own builds of them in the a
 | Pango 1.56 | LGPL 2.0 or later |
 | cairo 1.18 | LGPL 2.1 or MPL 1.1 |
 | HarfBuzz 13, libwayland 1.24, gtk4-layer-shell | MIT |
+| libjpeg-turbo 2.1 (Ubuntu's build) | IJG, BSD and zlib |
