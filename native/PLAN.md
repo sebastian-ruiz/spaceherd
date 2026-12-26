@@ -55,7 +55,7 @@
    - A `.dmg` for macOS 14 and later, about 20 MB, for Apple silicon and Intel.
    - Updates from the menu, signed with the existing key. On macOS the app replaces itself; on Linux `apt` installs the new `.deb` after a password prompt. The same code does both, in the shared core.
    - The released app is called "Spaceherd Native", with its own ID, so it can be installed beside the Electron app until it replaces it.
-   - CI builds and tests every push to `native`. A `native-v…` tag publishes a pre-release, which the Electron app's updater doesn't see.
+   - CI builds and tests every push to `main`. A `native-v…` tag publishes a pre-release, which the Electron app's updater doesn't see.
    - No AppImage: it would have to bring WebKitGTK itself, which looks for its helper programs in fixed places, and it can't install the AppArmor profile.
 
 ## Risks

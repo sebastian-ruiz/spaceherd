@@ -48,10 +48,10 @@ The native apps (`macos/`, `linux/`) have a version of their own, in
 `native/VERSION`. Set it, check `native/RELEASE.md`, commit, then tag and push:
 
 ```sh
-git tag native-v0.2.0 && git push origin native native-v0.2.0
+git tag native-v0.2.0 && git push origin main native-v0.2.0
 ```
 
-The *Native* workflow builds and tests every push to `native`: a universal Mac
+The *Native* workflow builds and tests every push to `main`: a universal Mac
 app, and a `.deb` for amd64 and arm64 that is tested on Ubuntu 24.04 and 26.04
 and Debian 13. For a tag it also signs the files with the same key and publishes
 them as a pre-release, so that the Electron app's updater, which follows the

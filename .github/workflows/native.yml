@@ -6,7 +6,7 @@ name: Native
 
 on:
   push:
-    branches: [native]
+    branches: [main]
     tags: ['native-v*']
     paths-ignore: ['**/*.md']
   workflow_dispatch:
@@ -160,7 +160,7 @@ jobs:
           sudo aa-status | grep spaceherd
           test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
       - name: Test the installed app
-        run: APP=/opt/spaceherd-native-test/bin/spaceherd ./linux/test.sh
+        run: JOBS=3 APP=/opt/spaceherd-native-test/bin/spaceherd ./linux/test.sh
       - name: The release starts too, and the packages can be removed
         run: |
           mkdir -p /tmp/home
@@ -193,10 +193,11 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           docker run --rm --cap-add=SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
             --security-opt systempaths=unconfined -v "$PWD:/repo" ${{ matrix.image }} bash -ec '
+              export GITHUB_ACTIONS=true
               bash /repo/linux/setup.sh test
               apt-get install -y -q --no-install-recommends /repo/debs/*.deb
               useradd -m u
-              su u -c "APP=/opt/spaceherd-native-test/bin/spaceherd /repo/linux/test.sh"'
+              su u -c "JOBS=3 APP=/opt/spaceherd-native-test/bin/spaceherd /repo/linux/test.sh"'
 
   release:
     if: github.ref_type == 'tag'
