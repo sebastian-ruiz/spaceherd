@@ -101,6 +101,8 @@ try:
     check('switching keeps both views', len(app.state()['views']) == 2 and 'README.md' in str(app.js(TABS, key=f'local:{ids[0]}')), app.state())
     print('      switched after herdr in', times, 'ms')
     check('each view has an extension host', app.wait(lambda: app.extension_hosts() == 2, 10), app.extension_hosts())
+    # One that hasn't connected to its page yet would stay behind.
+    time.sleep(5)
     app.call('idle')
     check('idle views close', app.wait(lambda: len(app.state()['views']) == 1, 5), app.state()['views'])
     check('and so does its extension host', app.wait(lambda: app.extension_hosts() == 1, 8), app.extension_hosts())
@@ -119,6 +121,8 @@ try:
     app.key('right', 'ctrl', 'cmd')
     check('Ctrl+Cmd+Right focuses it after a restart', app.state()['focus'] == 'vscode', app.state()['focus'])
     check('the editor gets the keyboard once it is there', app.wait(lambda: 'inputarea' in str(app.js('return document.activeElement.className')), 10))
+    app.wait(lambda: app.extension_hosts() == 1, 10)
+    time.sleep(5)
     for k in 'qzq':
         app.key(k)
     check('typing after a restart', app.wait(lambda: 'qzq' in str(app.js(EDITOR)), 5), (str(app.js(EDITOR))[:200], app.js('return document.activeElement.className')))

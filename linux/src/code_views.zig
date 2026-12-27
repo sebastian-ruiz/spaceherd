@@ -361,7 +361,8 @@ fn close(e: *Entry, force: bool) void {
             _ = entries.orderedRemove(i);
             leaving.append(gpa, e) catch {};
         }
-        _ = glib.timeoutAdd(3000, &closeTimeout, e.ref());
+        // Longer than close.js waits for unsaved text to be backed up.
+        _ = glib.timeoutAdd(8000, &closeTimeout, e.ref());
     }
     if (e.closing) return;
     e.closing = true;

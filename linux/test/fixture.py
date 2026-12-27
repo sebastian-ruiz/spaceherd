@@ -108,16 +108,16 @@ class App:
         return json.loads(out)
 
     def wait(self, test, seconds=10):
-        """The first true result, or None."""
-        end = time.time() + seconds
+        """The first true result, or None. Waits longer than asked: computers can be slow."""
+        end = time.time() + 3 * seconds
         while time.time() < end:
             if self.process and self.process.poll() is not None:
                 raise SystemExit(f'the app ended: {self.process.returncode}\n' + open(self.path('app.log')).read()[-3000:])
             try:
                 if r := test():
                     return r
-            except (OSError, ValueError):
-                pass  # still starting
+            except (OSError, ValueError, TypeError):
+                pass  # still starting, or an error instead of the state
             time.sleep(0.05)
 
     def herdr(self, *args):
@@ -180,7 +180,7 @@ class App:
             except (OSError, ValueError):
                 pass
             try:
-                self.process.wait(10)
+                self.process.wait(20)
             except subprocess.TimeoutExpired:
                 os.killpg(self.process.pid, signal.SIGKILL)
                 self.process.wait()

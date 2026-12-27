@@ -174,7 +174,8 @@ final class CodeViews: NSView, WKUIDelegate, WKNavigationDelegate, WKScriptMessa
     e.view.callAsyncJavaScript(closeScript + "\nreturn prepareToClose();", arguments: [:], in: nil, in: .page) { [weak self] result in
       if case .success(let value) = result, value as? Bool == false, !e.force { self?.keep(e) } else { e.view.load(URLRequest(url: URL(string: "about:blank")!)) }
     }
-    if force { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.closed(e) } }
+    // Longer than close.js waits for unsaved text to be backed up.
+    if force { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.closed(e) } }
   }
 
   private func keep(_ e: Entry) {

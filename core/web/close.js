@@ -11,7 +11,8 @@ async function prepareToClose() {
   key('keydown', true);
   let objects = leave();
   key('keyup', false);
-  for (let attempt = 0; objects && attempt < 10; attempt++) {
+  // Usually done at once, but a slow computer can need seconds.
+  for (const end = Date.now() + 6000; objects && Date.now() < end; ) {
     await new Promise((r) => setTimeout(r, 100));
     objects = leave();
   }

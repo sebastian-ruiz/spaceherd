@@ -65,6 +65,7 @@ try:
         x, y = app.find(word)
         if word == 'README.md': x += 2 # after two wide characters
         return app.call('link', x=x + offset, y=y)
+    app.wait(lambda: link('https') == 'https://example.com/abc') # not the command's own line
     check('finds a URL', link('https') == 'https://example.com/abc', link('https'))
     check('finds a path', link('src/app') == 'src/app.py:42', link('src/app'))
     check('finds one after wide characters', link('README.md') == 'README.md', link('README.md'))

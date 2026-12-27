@@ -67,7 +67,7 @@ jobs:
       - name: Build
         run: ./macos/build.sh release && ./macos/build.sh test && ./macos/package.sh
       - name: Test the core
-        run: cd core && zig build test
+        run: npm ci --ignore-scripts --no-audit --no-fund && cd core && zig build test
       - name: Test the app
         run: ./macos/test.sh
       - name: Test the Intel half with Rosetta

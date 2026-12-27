@@ -28,10 +28,13 @@ async function quickOpen(target) {
   document.execCommand('insertText', false, target);
   // Enter picks the first result, so wait until that is the file: before its
   // search finishes, Quick Open lists recently opened editors. If the file
-  // never shows up, leave Quick Open open rather than pick another.
+  // never shows up, leave Quick Open open rather than pick another. The search
+  // takes several seconds on a slow computer where VS Code is still starting.
   const name = target.replace(/(:\d+){1,2}$/, '').split('/').pop();
   const found = () => document.querySelector('.quick-input-widget .quick-input-list .monaco-list-row')?.textContent.includes(name);
-  if (!(await until(found, 5000, 100))) return false;
+  const waiting = () => isOpen() && input().value === target;
+  await until(() => !waiting() || found(), 30000, 100);
+  if (!waiting() || !found()) return false;
   press('Enter', 'Enter', 13);
   return true;
 }
