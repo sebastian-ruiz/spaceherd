@@ -25,7 +25,7 @@ private func handle(_ r: [String: Any], _ done: @escaping (Any) -> Void) {
     done("\(s.columns)x\(s.rows) cell \(s.cell_width_px)x\(s.cell_height_px)")
   case "state":
     done([
-      "title": window.title, "open": app.split.showsRight, "ratio": app.split.ratio, "views": app.codeViews.keys, "message": app.codeViews.shownMessage ?? "",
+      "title": window.title, "open": app.split.showsRight, "ratio": app.split.ratio, "width": app.split.bounds.width, "views": app.codeViews.keys, "message": app.codeViews.shownMessage ?? "",
       "active": app.codeViews.active?.url?.absoluteString ?? "", "focus": window.firstResponder is TerminalView ? "herdr" : app.codeViews.hasFocus ? "vscode" : "\(String(describing: window.firstResponder))",
       "exited": terminal.subviews.contains { $0 is NSTextField }, "badge": NSApp.dockTile.badgeLabel ?? "", "appearance": window.appearance?.name.rawValue ?? "", "dragged": app.codeViews.dragged ?? "",
     ] as [String: Any])

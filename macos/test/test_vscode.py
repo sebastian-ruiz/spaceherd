@@ -53,11 +53,12 @@ try:
     check('Ctrl+Cmd+Right focuses VS Code', app.state()['focus'] == 'vscode')
     app.call('mouse', **{'from': [40, 20]})
     check('a click focuses herdr', app.state()['focus'] == 'herdr')
-    app.call('mouse', window=1, **{'from': [1100, 500]})
-    check('a click focuses VS Code', app.state()['focus'] == 'vscode')
+    width = app.state()['width'] # less than it asked for on a small screen
+    app.call('mouse', window=1, **{'from': [round(width * 0.8), 500]})
+    check(f'a click focuses VS Code ({round(width)} wide)', app.state()['focus'] == 'vscode', app.state()['focus'])
 
     # The divider.
-    app.call('mouse', window=1, **{'from': [round(1400 * 0.42) - 3, 400], 'to': [700, 400]})
+    app.call('mouse', window=1, **{'from': [round(width * 0.42) - 3, 400], 'to': [round(width / 2), 400]})
     check('the divider moves', app.wait(lambda: abs(app.state()['ratio'] - 0.5) < 0.01, 2), app.state()['ratio'])
     saved = lambda: json.load(open(app.path('home/.config/spaceherd/state.json')))
     check('and is remembered', abs(saved()['terminalWidth'] - 0.5) < 0.01, saved())
