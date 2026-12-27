@@ -60,12 +60,12 @@ try:
 
     # Links.
     app.run('clear; echo "see https://example.com/abc, or src/app.py:42 日本 README.md now"')
-    app.wait(lambda: app.find('see https'))
+    # The output, not the command as typed: the screen is cleared in between.
+    app.wait(lambda: any('see https' in l and '"see' not in l for l in text().split('\n')) and '"see' not in text())
     def link(word, offset=1):
         x, y = app.find(word)
         if word == 'README.md': x += 2 # after two wide characters
         return app.call('link', x=x + offset, y=y)
-    app.wait(lambda: link('https') == 'https://example.com/abc') # not the command's own line
     check('finds a URL', link('https') == 'https://example.com/abc', link('https'))
     check('finds a path', link('src/app') == 'src/app.py:42', link('src/app'))
     check('finds one after wide characters', link('README.md') == 'README.md', link('README.md'))
