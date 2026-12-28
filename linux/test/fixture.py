@@ -13,18 +13,11 @@ WAYLAND = os.environ.get('WAYLAND') == '1'
 SIZE = (1400, 860)
 
 
-def free_port():
-    s = socket.socket()
-    s.bind(('127.0.0.1', 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
-
-
 class App:
     def __init__(self, display, config=None, vscode=True):
         self.root = os.path.realpath(tempfile.mkdtemp(prefix='sl-', dir=os.environ.get('TEST_DIR', '/tmp')))
-        self.vscode_port = free_port()
+        # Its own, and not one the system gives to others: tests run at once.
+        self.vscode_port = 21000 + 2 * display + WAYLAND
         self.display = f':{display + (50 if WAYLAND else 0)}'
         self.helpers, self.process, self.command = [], None, [APP]
         p = self.path
@@ -182,11 +175,14 @@ class App:
             try:
                 self.process.wait(20)
             except subprocess.TimeoutExpired:
+                print('      its threads wait in:', self.sh(f'for p in $(pgrep -g {self.process.pid}); do cat /proc/$p/comm; cat /proc/$p/task/*/wchan; echo; done').split())
                 os.killpg(self.process.pid, signal.SIGKILL)
                 self.process.wait()
                 print('the app did not quit')
         code = self.process.returncode if self.process else None
         self.process = None
+        if code:
+            print('      it ended with', code)
         return code
 
     def terminate(self):
@@ -213,8 +209,15 @@ class App:
             found += int(parent) in servers and '--type=extensionHost' in command
         return found
 
+    def report(self):
+        """Prints what the app warned about, for a failed test."""
+        lines = [l for l in open(self.path('app.log'), errors='replace').read().split('\n') if l.strip() and 'DMABUF' not in l]
+        print('\n'.join(['      the app\'s log:', *lines[-12:]]))
+
     def cleanup(self):
         self.stop()
+        if failed or sys.exc_info()[0]:
+            self.report()
         self.herdr('server', 'stop')
         # VS Code's server outlives the app by design.
         for pid, _, _ in self.servers():

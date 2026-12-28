@@ -58,7 +58,8 @@ try:
 
     # Links, also through a wrapped row.
     app.run('clear; echo "see https://example.com/abc, or src/app.py:42 日本 README.md now"')
-    app.wait(lambda: app.find('see https'))
+    # The output, not the command as typed: the screen is cleared in between.
+    app.wait(lambda: any('see https' in l for l in text().split('\n')) and '"see' not in text())
     def link(word, offset=1):
         x, y = app.find(word)
         if word == 'README.md': x += 2 # after two wide characters

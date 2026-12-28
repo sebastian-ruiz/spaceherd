@@ -154,8 +154,15 @@ class App:
     def extension_hosts(self):
         return sum('--type=extensionHost' in command for _, _, command in self.servers())
 
+    def report(self):
+        """Prints what the app warned about, for a failed test."""
+        lines = [l for l in open(self.path('app.log'), errors='replace').read().split('\n') if l.strip() and 'DMABUF' not in l]
+        print('\n'.join(['      the app\'s log:', *lines[-12:]]))
+
     def cleanup(self):
         self.stop()
+        if failed or sys.exc_info()[0]:
+            self.report()
         self.herdr('server', 'stop')
         # VS Code's server outlives the app by design. It is a process group.
         for group in {group for _, group, _ in self.servers()}:

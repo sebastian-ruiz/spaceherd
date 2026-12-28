@@ -11,7 +11,7 @@ for f in "$out"/*; do
   echo "== ${f##*/}"; cat "$f"
   # In CI, show what failed on the run's page.
   if [ -n "$GITHUB_ACTIONS" ] && ! tail -1 "$f" | grep -q '^all passed'; then
-    echo "::error title=${f##*/}::$( (grep '^FAIL' "$f"; tail -8 "$f") | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+    echo "::error title=${f##*/}::$( (grep '^FAIL' "$f"; tail -25 "$f") | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
   fi
 done
 exit $code
