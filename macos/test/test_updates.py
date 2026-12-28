@@ -9,13 +9,13 @@ subprocess.run(['ditto', os.path.join(fixture.HERE, '..', 'build', 'Spaceherd Te
 fixture.APP = os.path.join(bundle, 'Contents', 'MacOS', 'Spaceherd')
 # The new version only notes that it started: launchd opens it, so it wouldn't
 # have the test's home folder.
-new = a.path('new/Spaceherd Native.app/Contents')
+new = a.path('new/Spaceherd.app/Contents')
 os.makedirs(new + '/MacOS')
-a.write('new/Spaceherd Native.app/Contents/MacOS/Spaceherd', f'#!/bin/sh\necho "$0" > "{a.path("started")}"\n', 0o755)
-a.write('new/Spaceherd Native.app/Contents/Info.plist', '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Spaceherd</string><key>CFBundleIdentifier</key><string>test.spaceherd.new</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>')
+a.write('new/Spaceherd.app/Contents/MacOS/Spaceherd', f'#!/bin/sh\necho "$0" > "{a.path("started")}"\n', 0o755)
+a.write('new/Spaceherd.app/Contents/Info.plist', '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Spaceherd</string><key>CFBundleIdentifier</key><string>test.spaceherd.new</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>')
 subprocess.run(['codesign', '--force', '--sign', '-', os.path.dirname(new)], check=True, capture_output=True)
 subprocess.run(['ditto', '-c', '-k', '--keepParent', os.path.dirname(new), a.path('new.zip')], check=True)
-server = subprocess.Popen([shutil.which('node'), os.path.join(fixture.HERE, '..', '..', 'core', 'test', 'release.js'), a.path('new.zip'), 'Spaceherd-Native-9.1.0-mac.zip', '9.1.0'], stdout=subprocess.PIPE, text=True)
+server = subprocess.Popen([shutil.which('node'), os.path.join(fixture.HERE, '..', '..', 'core', 'test', 'release.js'), a.path('new.zip'), 'Spaceherd-9.1.0-mac.zip', '9.1.0'], stdout=subprocess.PIPE, text=True)
 try:
     release = json.loads(server.stdout.readline())
     a.env.update(TEST_UPDATE_URL=release['url'], TEST_UPDATE_KEY=release['key'], TMPDIR=a.path('state'))

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds SpaceherdDev.app; with `release` "Spaceherd Native.app", and with
+# Builds SpaceherdDev.app; with `release` Spaceherd.app, and with
 # `test` a copy the tests can control. Each has its own app ID, so they can run
-# side by side, also with the Electron app.
+# side by side. Spaceherd.app has the ID of the Electron app, which it replaces.
 #   GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh [release|test]
 # GHOSTTY is a checkout of Ghostty's v1.4.0 tag. Needs Xcode 26 and its Metal
 # Toolchain (xcodebuild -downloadComponent MetalToolchain). With UNIVERSAL=1 the
@@ -31,7 +31,7 @@ fi
 id=io.github.sebastian-ruiz.spaceherd.native flags=()
 case "${1:-dev}" in
   dev) name=SpaceherdDev id=$id.dev ;;
-  release) name="Spaceherd Native" flags=(-D UPDATES) ;;
+  release) name=Spaceherd id=io.github.sebastian-ruiz.spaceherd flags=(-D UPDATES) ;;
   test) name="Spaceherd Test" id=$id.test flags=(-D TESTING) ;;
   *) echo "usage: build.sh [release|test]" >&2; exit 1 ;;
 esac

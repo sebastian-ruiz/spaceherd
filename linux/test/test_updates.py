@@ -7,7 +7,7 @@ a = App(65, vscode=False)
 # D-Bus stays for the app that starts after this one.
 a.command = ['sh', '-c', f'"{APP}"; sleep 60']
 arch = {'x86_64': 'amd64', 'aarch64': 'arm64'}[os.uname().machine]
-name = f'Spaceherd-Native-9.1.0-linux-{arch}.deb'
+name = f'Spaceherd-9.1.0-linux-{arch}.deb'
 a.write('new.deb', 'the new version')
 # "Installs" by keeping a copy. The new app gets the same socket for the tests.
 a.write('bin/pkexec', f'#!/bin/sh\necho "$@" > "{a.path("asked")}"\nfor f; do :; done\ncp "$f" "{a.path("installed")}"\nrm -f "$TEST_SOCKET"\n', 0o755)

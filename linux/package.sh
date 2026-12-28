@@ -8,8 +8,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 deps="${DEPS:-/opt/spaceherd-deps}" work="${WORK:-$here/build}"
 case "${1:-release}" in
-  release) package=spaceherd-native title="Spaceherd-Native" ;;
-  test) package=spaceherd-native-test title="Spaceherd-Test" ;;
+  # Not "spaceherd" for the profile: upgrading from the Electron app deletes that.
+  release) package=spaceherd profile=spaceherd-app title=Spaceherd ;;
+  test) package=spaceherd-native-test profile=spaceherd-native-test title=Spaceherd-Test ;;
   *) echo "usage: package.sh [release|test]" >&2; exit 1 ;;
 esac
 version=$(cat "$here/../native/VERSION") arch=$(dpkg --print-architecture)
@@ -32,7 +33,7 @@ done
 strip --strip-unneeded "$root$app/bin/spaceherd" "$root$app"/lib/*.so*
 
 mv "$root$app/share/applications" "$root$app/share/icons" "$root/usr/share/"
-mv "$root$app/share/doc/spaceherd/apparmor" "$root/etc/apparmor.d/$package"
+mv "$root$app/share/doc/spaceherd/apparmor" "$root/etc/apparmor.d/$profile"
 mv "$root$app"/share/doc/spaceherd/* "$root/usr/share/doc/$package/"
 rm -r "$root$app/share/doc"
 mv "$root/usr/share/doc/$package/LICENSE" "$root/usr/share/doc/$package/copyright"
@@ -40,7 +41,7 @@ cp -r "$deps/licenses" "$root/usr/share/doc/$package/"
 mkdir "$root/usr/share/doc/$package/licenses/libjpeg-turbo"
 cp /usr/share/doc/libjpeg-turbo8/copyright "$root/usr/share/doc/$package/licenses/libjpeg-turbo/"
 ln -s "$app/bin/spaceherd" "$root/usr/bin/$package"
-echo "/etc/apparmor.d/$package" > "$root/DEBIAN/conffiles"
+echo "/etc/apparmor.d/$profile" > "$root/DEBIAN/conffiles"
 
 # The system's libraries it needs, with the versions 24.04 has.
 stub=$(mktemp -d); trap 'rm -rf "$stub"' EXIT
@@ -60,20 +61,26 @@ Section: devel
 Priority: optional
 Homepage: https://github.com/sebastian-ruiz/spaceherd
 Description: herdr on the left, VS Code on the right, switching together
- The native version of spaceherd, with Ghostty's terminal and WebKitGTK.
+ With Ghostty's terminal and WebKitGTK.
 C
 cat > "$root/DEBIAN/postinst" <<P
 #!/bin/sh
 set -e
+# The Electron app's package (up to 0.1.10) had the command as an alternative,
+# and removes that after this one was unpacked.
+if [ "\$1" = configure ]; then
+  [ ! -e /var/lib/dpkg/alternatives/$package ] || update-alternatives --remove-all $package || true
+  ln -sfn $app/bin/spaceherd /usr/bin/$package
+fi
 if [ "\$1" = configure ] && aa-enabled --quiet 2>/dev/null; then
-  apparmor_parser -r -T -W /etc/apparmor.d/$package || true
+  apparmor_parser -r -T -W /etc/apparmor.d/$profile || true
 fi
 P
 cat > "$root/DEBIAN/prerm" <<P
 #!/bin/sh
 set -e
 if [ "\$1" = remove ] && aa-enabled --quiet 2>/dev/null; then
-  apparmor_parser -R /etc/apparmor.d/$package || true
+  apparmor_parser -R /etc/apparmor.d/$profile || true
 fi
 P
 chmod 755 "$root/DEBIAN/postinst" "$root/DEBIAN/prerm"

@@ -65,7 +65,7 @@ async function scenario(name, { config = {}, releases, target }, steps) {
     files[`/${r.version}/${file}`] = r.change ? Buffer.concat([Buffer.from(body), Buffer.from('x')]) : body;
     files[`/${r.version}/${file}.sig`] = sign({ version: r.signedAs || r.version, name: file, sha512 }, privateKey) + '\n';
     const assets = [file, ...(r.unsigned ? [] : [`${file}.sig`])];
-    list.push({ tag_name: (r.tag || 'native-v') + r.version, draft: !!r.draft, prerelease: true, assets: assets.map((n) => ({ name: n, browser_download_url: `${base}/${r.version}/${n}` })) });
+    list.push({ tag_name: (r.tag || 'v') + r.version, draft: !!r.draft, prerelease: true, assets: assets.map((n) => ({ name: n, browser_download_url: `${base}/${r.version}/${n}` })) });
   }
   const installed = p(mac ? 'apps/Fake.app' : 'apps/app');
   if (mac) execFileSync('ditto', [program(dir, '1.2.0'), installed]);
@@ -113,7 +113,7 @@ const last = (t) => t.events.filter((e) => e.event === 'update_message').at(-1) 
 
 (async () => {
   await Promise.all([
-    scenario('from the menu', { releases: [{ version: '1.10.0' }, { version: '1.9.0' }, { version: '9.0.0', tag: 'v' }, { version: '8.0.0', draft: true }, { version: '7.0.0', unsigned: true }] }, async (t, ok) => {
+    scenario('from the menu', { releases: [{ version: '1.10.0' }, { version: '1.9.0' }, { version: '9.0.0', tag: 'other-v' }, { version: '8.0.0', draft: true }, { version: '7.0.0', unsigned: true }] }, async (t, ok) => {
       ok('a new version only shows in the menu', await t.wait('available') && statuses(t) === 'available' && t.events[0].version === '1.10.0');
       t.send('check');
       ok('choosing it downloads it and offers to restart', await t.wait('update_message') && statuses(t) === 'available checking downloading ready' && last(t).restart === true);

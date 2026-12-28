@@ -1,25 +1,12 @@
 # Developing spaceherd
 
-## Run from source
+The apps are in `macos/` (Swift) and `linux/` (Zig, GTK), and share `core/`
+(Zig). Each folder's README says how to build, run and test it.
 
-```sh
-npm install
-npm start
-```
-
-Needs Node.js, plus herdr and VS Code's `code` CLI as for the app (see
-[README.md](README.md#requirements)).
-
-## Debugging
-
-```sh
-SPACEHERD_DEBUG=1 npm start     # timestamped title, event, click and switch logs
-SPACEHERD_DIR=/tmp/sh npm start # separate config and state
-```
-
-Set `"herdr": { "args": ["--session", "test"] }` and the local machine's
-`"herdrSocket": "~/.config/herdr/sessions/test/herdr.sock"` (absolute path) to
-try it against a throwaway herdr session.
+`src/` is the Electron app they replaced after 0.1.10. It isn't released any
+more. Some of it is still in use: the `spaceherd` command, the VS Code
+extension, the update signatures, and the behaviour the core's tests compare
+with. `npm install && npm start` still runs it.
 
 ## Releasing
 
@@ -29,33 +16,20 @@ whose public half is in `src/main/update-signature.js`. Keep a backup of it:
 installed apps only accept updates signed with that key. A new key means
 everyone reinstalls once by hand.
 
-Set the version in `package.json` (`npm version 0.2.0 --no-git-tag-version`),
-commit, then tag and push:
+Set the version in `native/VERSION`, update `native/RELEASE.md` (the release's
+text), commit, then tag and push:
 
 ```sh
-git tag v0.2.0 && git push && git push origin v0.2.0
+git tag v0.2.0 && git push origin main v0.2.0
 ```
 
-The *Release* workflow builds macOS (arm64, x64) and Linux (x64, arm64) and
-publishes a GitHub Release with the files, including a `.sig` signature for
-each update file. Run it by hand from the Actions tab to only build; the files
-are kept as workflow artifacts. `npm run dist` builds for the current system
-into `dist/`.
+The *Native* workflow (`.github/workflows/native.yml`) builds and tests every
+push to `main`: a universal Mac app, and a `.deb` for amd64 and arm64 that is
+tested on Ubuntu 24.04 and 26.04 and Debian 13. For a tag it also publishes a
+GitHub Release, with a `.sig` signature for each update file.
 
-### The native apps
-
-The native apps (`macos/`, `linux/`) have a version of their own, in
-`native/VERSION`. Set it, check `native/RELEASE.md`, commit, then tag and push:
-
-```sh
-git tag native-v0.2.0 && git push origin main native-v0.2.0
-```
-
-The *Native* workflow builds and tests every push to `main`: a universal Mac
-app, and a `.deb` for amd64 and arm64 that is tested on Ubuntu 24.04 and 26.04
-and Debian 13. For a tag it also signs the files with the same key and publishes
-them as a pre-release, so that the Electron app's updater, which follows the
-latest release, doesn't see them.
+The release also has the feeds that the Electron app reads
+(`scripts/electron-feed.js`), so that 0.1.10 and before can update to it.
 
 ## App icon
 

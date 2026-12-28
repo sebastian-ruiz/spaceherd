@@ -17,7 +17,7 @@ GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh
 build/SpaceherdDev/bin/spaceherd
 ```
 
-`./build.sh release` builds "Spaceherd Native" rather than SpaceherdDev. They have their own app IDs, so both can run.
+`./build.sh release` builds Spaceherd rather than SpaceherdDev. They have their own app IDs, so both can run.
 
 **Ubuntu 23.10 and later** only let programs with an AppArmor profile use the sandbox WebKitGTK runs pages in. Without
 it, VS Code's side can't start, and the app says so. The `.deb` installs a profile. A build from source writes one for
@@ -31,7 +31,7 @@ sudo apparmor_parser -r /etc/apparmor.d/spaceherd-dev
 ## The `.deb`
 
 `package.sh` makes one package for Ubuntu 24.04 and 26.04 and Debian 13. It has to run on Ubuntu 24.04, whose GTK is too old for Ghostty, so
-`libs.sh` first builds newer libraries. They go next to the app in `/opt/spaceherd-native`, and nothing on the system is
+`libs.sh` first builds newer libraries. They go next to the app in `/opt/spaceherd`, and nothing on the system is
 replaced:
 
 | Ours | 24.04 has |
@@ -62,7 +62,7 @@ with `apt` after the system's password prompt.
 
 ## Notes
 
-- **Config:** `~/.config/spaceherd`, as in the other apps. Fonts, colours and keys come from your Ghostty config.
+- **Config:** `~/.config/spaceherd`, as on macOS and in the Electron app. Fonts, colours and keys come from your Ghostty config.
   Ghostty's default keybinds are off, except for copying and pasting, as they are for tabs and splits.
 - **Keys:** Ctrl+Alt+Shift+E turns VS Code on for a space, Ctrl+Super+Left and Right move between the sides, Ctrl+Q
   quits, F11 is full screen, and Ctrl+=, Ctrl+- and Ctrl+0 change the terminal's font size.

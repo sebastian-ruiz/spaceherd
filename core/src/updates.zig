@@ -1,7 +1,6 @@
 //! Updates from GitHub Releases, without an Apple Developer ID: as in the
 //! Electron app, a download only counts with our own Ed25519 signature
-//! (scripts/sign-update.js). The native apps' releases have tags of their own,
-//! native-v1.2.3, so the Electron app's updater never sees them.
+//! (scripts/sign-update.js).
 //!
 //! On macOS the app replaces its bundle. On Linux, apt installs the .deb, for
 //! which the system asks for a password.
@@ -14,7 +13,7 @@ const herdr = @import("herdr.zig");
 const Runtime = @import("runtime.zig").Runtime;
 
 const releases_url = "https://api.github.com/repos/sebastian-ruiz/spaceherd/releases?per_page=50";
-const tag_prefix = "native-v";
+const tag_prefix = "v";
 /// The public half of the key releases are signed with (update-signature.js).
 const release_key = "4smKm5RQU4qDkgG/6RfXRclrZAx3ssxfqxnPWzGupq0=";
 const first_check_ms = 10 * 1000;

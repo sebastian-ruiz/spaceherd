@@ -13,7 +13,7 @@ const server = http.createServer((q, s) => {
   if (q.url === `/${name}`) return s.end(body);
   if (q.url === `/${name}.sig`) return s.end(signature);
   const assets = [name, `${name}.sig`].map((n) => ({ name: n, browser_download_url: `http://${q.headers.host}/${n}` }));
-  s.end(JSON.stringify([{ tag_name: `native-v${version}`, draft: false, assets }]));
+  s.end(JSON.stringify([{ tag_name: `v${version}`, draft: false, assets }]));
 }).listen(0, '127.0.0.1', () => {
   const key = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
   console.log(JSON.stringify({ url: `http://127.0.0.1:${server.address().port}/`, key }));

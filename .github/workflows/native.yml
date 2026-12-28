@@ -1,13 +1,13 @@
-# Builds and tests the native macOS and Linux apps. A tag such as native-v0.2.0
-# also publishes them as a GitHub pre-release: not the "latest" release, which
-# is where the Electron app looks for its updates.
+# Builds and tests Spaceherd for macOS and Linux. A version tag (v0.2.0) also
+# publishes a GitHub Release, which installed apps update to: these ones, and
+# the Electron app of 0.1.10 and before.
 
 name: Native
 
 on:
   push:
     branches: [main]
-    tags: ['native-v*']
+    tags: ['v*']
     paths-ignore: ['**/*.md']
   workflow_dispatch:
 
@@ -36,7 +36,7 @@ jobs:
       - &tag
         name: Check the tag matches native/VERSION
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "native-v$(cat native/VERSION)"
+        run: test "$GITHUB_REF_NAME" = "v$(cat native/VERSION)"
       - &ghostty
         uses: actions/checkout@v7
         with:
@@ -153,7 +153,14 @@ jobs:
       - name: Install the packages and what the tests need
         run: |
           sudo bash linux/setup.sh test
+          # Over the last Electron version, as apt upgrades it.
+          curl -sSfL --retry 5 --retry-all-errors -o old.deb "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1.10/Spaceherd-0.1.10-linux-${{ matrix.arch }}.deb"
+          sudo apt-get install -y -q --no-install-recommends ./old.deb
+          test -e /opt/Spaceherd/spaceherd
           sudo apt-get install -y -q --no-install-recommends ./debs/*.deb
+          test "$(readlink -f /usr/bin/spaceherd)" = /opt/spaceherd/bin/spaceherd
+          test -e /etc/apparmor.d/spaceherd-app
+          test ! -e /opt/Spaceherd/spaceherd
       - name: WebKit's sandbox is blocked without our AppArmor profile
         run: |
           sysctl kernel.apparmor_restrict_unprivileged_userns
@@ -165,11 +172,11 @@ jobs:
         run: |
           mkdir -p /tmp/home
           code=0
-          HOME=/tmp/home SHELL=/bin/sh LIBGL_ALWAYS_SOFTWARE=1 timeout -s TERM 10 dbus-run-session -- xvfb-run -a spaceherd-native 2> /tmp/app.log || code=$?
+          HOME=/tmp/home SHELL=/bin/sh LIBGL_ALWAYS_SOFTWARE=1 timeout -s TERM 10 dbus-run-session -- xvfb-run -a spaceherd 2> /tmp/app.log || code=$?
           test $code = 124 || { cat /tmp/app.log; exit 1; }
-          sudo apt-get remove -y -q spaceherd-native spaceherd-native-test
+          sudo apt-get remove -y -q spaceherd spaceherd-native-test
           ! sudo aa-status | grep spaceherd
-          test ! -e /opt/spaceherd-native
+          test ! -e /opt/spaceherd
 
   # The other systems it supports, in containers: WebKit's sandbox needs what the
   # options and the sysctl allow.
@@ -217,10 +224,12 @@ jobs:
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: node scripts/sign-update.js dist "$(cat native/VERSION)"
+      - name: Let the Electron app find this release
+        run: node scripts/electron-feed.js dist "$(cat native/VERSION)"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l dist
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --prerelease --verify-tag \
-            --title "Spaceherd Native ${GITHUB_REF_NAME#native-v}" --notes-file native/RELEASE.md
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --latest --verify-tag \
+            --title "Spaceherd ${GITHUB_REF_NAME#v}" --notes-file native/RELEASE.md

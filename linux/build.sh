@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds SpaceherdDev on Linux; with `release` "Spaceherd Native", and with
+# Builds SpaceherdDev on Linux; with `release` Spaceherd, and with
 # `test` a copy the tests can look inside. Each has its own app ID, so they can
-# run side by side, also with the Electron app.
+# run side by side. Spaceherd has the ID of the Electron app, which it replaces.
 #   GHOSTTY=~/src/ghostty ZIG=~/zig-0.17.1/zig ./build.sh [release|test]
 # GHOSTTY is a checkout of Ghostty's v1.4.0 tag; it is copied, not changed.
 # PREFIX is where the app goes (default: build/<name>), and INSTALLED where it
@@ -16,7 +16,7 @@ work="${WORK:-$here/build}"
 id=io.github.sebastian-ruiz.spaceherd.native testing=false updates=false
 case "${1:-dev}" in
   dev) name=SpaceherdDev id=$id.dev ;;
-  release) name="Spaceherd Native" updates=true ;;
+  release) name=Spaceherd id=io.github.sebastian-ruiz.spaceherd updates=true ;;
   test) name="Spaceherd Test" id=$id.test testing=true ;;
   *) echo "usage: build.sh [release|test]" >&2; exit 1 ;;
 esac

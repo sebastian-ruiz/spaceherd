@@ -17,7 +17,8 @@ machine. Spaces without VS Code show herdr across the whole window.
   VS Code into herdr to paste its path
 - **VS Code's shortcuts** work while herdr has focus
 - **Notifications** when an agent is blocked or done
-- **Updates from the menu** on macOS and as an AppImage on Linux
+- **Updates from the menu**
+- **Native:** [Ghostty](https://ghostty.org)'s terminal, and the system's WebKit for VS Code
 
 ## Requirements
 
@@ -34,41 +35,35 @@ They are Microsoft's terms for that server, separate from spaceherd's license.
 ## Install
 
 Download the latest build for your system from
-[Releases](https://github.com/sebastian-ruiz/spaceherd/releases):
+[Releases](https://github.com/sebastian-ruiz/spaceherd/releases/latest):
 
-- **macOS:** `Spaceherd-<version>-mac-arm64.dmg` (Apple silicon) or
-  `-mac-x64.dmg` (Intel). Drag Spaceherd into Applications and open it from
-  there. The app isn't signed with an Apple Developer ID, so macOS blocks the
-  first launch: open *System Settings → Privacy & Security* and click *Open
-  Anyway* (or run
+- **macOS 14 or later:** `Spaceherd-<version>-mac.dmg`, for Apple silicon and
+  Intel. Drag Spaceherd into Applications and open it from there. The app isn't
+  signed with an Apple Developer ID, so macOS blocks the first launch: open
+  *System Settings → Privacy & Security* and click *Open Anyway* (or run
   `xattr -dr com.apple.quarantine /Applications/Spaceherd.app`). That's only
   needed once; updates install without it.
-- **Linux:** the `.deb` (`sudo apt install ./Spaceherd-<version>-linux-<arch>.deb`)
-  or the `.AppImage` (`chmod +x` it and run it). AppImages need FUSE 2
-  (`libfuse2` on Ubuntu). On Ubuntu 24.04 and later, AppArmor may stop
-  Electron's sandbox in an AppImage; the `.deb` doesn't have that problem.
-  An AppImage that no integration tool (AppImageLauncher, Gear Lever) has
-  added to your applications, or spaceherd run from source, shows a generic
-  icon in GNOME's dock: *File → Create Desktop Entry* adds one. The item only
-  shows when there's no entry for spaceherd yet.
+- **Ubuntu 24.04 or 26.04, and Debian 13:**
+  `sudo apt install ./Spaceherd-<version>-linux-<amd64 or arm64>.deb`
+
+Up to 0.1.10 spaceherd was an Electron app. [What changed](native/RELEASE.md).
 
 ## Updates
 
-The packaged app checks GitHub Releases shortly after starting and every six
-hours. It doesn't update by itself: a new version shows up as *Spaceherd →
-Update to Spaceherd 0.x.y…* (under *Help* on Linux). Choosing it downloads
-the update, checks it and offers to restart. Your herdr spaces, agents and
-VS Code servers keep running across the restart. *Check for Updates…* checks
-now.
+The app checks GitHub Releases shortly after starting and every six hours. It
+doesn't update by itself: a new version shows up as *Update to Spaceherd
+0.x.y…* in the *Spaceherd* menu (the window's menu on Linux). Choosing it
+downloads the update, checks it and offers to restart. Your herdr spaces,
+agents and VS Code servers keep running across the restart. *Check for
+Updates…* checks now.
 
-- **macOS** and the Linux **AppImage** update themselves. Updates are signed
-  with spaceherd's own key and checked against it before installing, so no
-  Apple Developer ID is needed. The app has to be somewhere it can replace
-  itself: in Applications, not run from the `.dmg` or from Downloads.
-- The **`.deb`** can't replace itself: choosing the menu item opens the
-  release page to download the new `.deb`.
+- Updates are signed with spaceherd's own key and checked against it before
+  installing.
+- **macOS:** the app replaces itself, so it has to be in Applications, not run
+  from the `.dmg` or from Downloads.
+- **Linux:** `apt` installs the new `.deb`, after the system's password prompt.
 - Set `"updates": "auto"` in the config to download updates in the
-  background and install them when you quit, or `"off"` to never check.
+  background, or `"off"` to never check.
 
 ## Usage
 
@@ -109,7 +104,7 @@ space's VS Code at that folder. When spaceherd isn't running, it runs `code`
 instead.
 
 To have `code` itself do this inside herdr, choose *Spaceherd → Install
-‘code’ Command in herdr Panes…* (*File* on Linux). herdr starts the panes'
+‘code’ Command in herdr Panes…* (the window's menu on Linux). herdr starts the panes'
 shells, not spaceherd, so this adds a marked `code` function to `~/.zshrc`
 and `~/.bashrc` on this machine and your SSH machines; outside herdr, `code`
 works as before. *Uninstall ‘code’ Command* removes the block. Shells that
@@ -154,7 +149,7 @@ open editors and layout are kept per client, so those don't follow you.
   Folder to Focused Pane* re-pins it. `folderOverrides` in the config wins
   over both.
 - **VS Code:** one `code serve-web` per machine on a fixed port, and one
-  Electron view per space. Views stay loaded while hidden, so switching back is
+  web view per space. Views stay loaded while hidden, so switching back is
   instant. The `maxLiveViews` most recently used views are kept, and views
   not shown for `idleViewMinutes` are closed. Each loaded view also runs an
   extension host (with its language servers) on its machine's server; views
@@ -213,7 +208,7 @@ still reach you. The options, with their defaults:
   "vscodeUserSettings": {},
   "terminalWidth": 0.42,
   "notifications": { "system": "never", "events": ["blocked", "done", "herdr"], "bounce": false },
-  "terminal": { "fontFamily": "", "fontSize": 13, "fontWeight": 400, "fontWeightBold": 700, "macOptionIsMeta": false }
+  "terminal": { "fontFamily": "", "fontSize": 13, "macOptionIsMeta": false }
 }
 ```
 
@@ -227,16 +222,12 @@ still reach you. The options, with their defaults:
   ["done"] }` tells you when an agent finishes while you're in another app.
   `notifications.bounce: true` (macOS) bounces the Dock icon for those events
   and for bells.
-- `terminal.fontSize` is in points, as in Ghostty, and defaults to Ghostty's
-  size: 13 (13px) on macOS and 12 (16px) on Linux.
+- The terminal's fonts, colours and keys come from your Ghostty config, if you
+  have one. What you set in `terminal` wins over it. `terminal.fontSize` is in
+  points.
 - `terminal.fontFamily` lists installed fonts to use, e.g.
-  `"MesloLGS NF, Menlo"`. spaceherd comes with JetBrains Mono and Nerd Font
-  icons, as Ghostty does, and uses them by default and after the fonts
-  listed. Leave `monospace` out of the list, or the system's monospace font
-  is used before them.
-- `terminal.fontWeight` and `fontWeightBold` default to 400 and 700 on
-  macOS, and to a lighter 300 and 600 on Linux, closer to Ghostty's text
-  there. The bundled font has 200, 300, 400, 600 and 700.
+  `"MesloLGS NF, Menlo"`. Ghostty's JetBrains Mono with Nerd Font icons is the
+  default.
 - `machines` lists machines beyond those saved in herdr (which are added
   automatically; see below), or overrides the local one. A list given here
   replaces the default, so keep the local machine in it. A local machine can

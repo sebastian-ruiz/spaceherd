@@ -11,7 +11,7 @@
 - **Shared core in Zig, `core/`:** config and state, herdr client, machines (SSH, `serve-web`), space switching, link and drop parsing. Swift calls it through a small C API; the Linux app imports it directly. Same `config.json` and `state.json` as today.
 - **macOS, `macos/`:** our own Swift app embedding GhosttyKit, with adapted surface code from Ghostty's app (MIT). VS Code runs in WKWebView.
 - **Linux, `linux/`:** a small patch set on Ghostty's GTK app: one window with one terminal, our divider and VS Code pane, and tabs and splits off. It has its own name and app ID.
-- Pin both to one Ghostty release (1.4.0) and upgrade on purpose. The Electron app stays releasable until each native app replaces it.
+- Pin both to one Ghostty release (1.4.0) and upgrade on purpose. The Electron app stayed releasable until the native apps replaced it.
 
 ## Steps
 1. **Prove VS Code in WebKit: passes on both** (tested 22 Dec 2026 with VS Code 1.151.1, unmodified).
@@ -51,11 +51,12 @@
    - herdr starts directly rather than through a shell: for a shell command on Linux, Ghostty 1.4.0 reads memory it already freed.
    - Still open: a real desktop with a GPU, x86-64, the AppArmor profile, a real input method, real notifications and the dock's count, a real SSH machine, and typing right after dragging a file from VS Code on Wayland (the test compositor keeps the keyboard until the next click).
 6. **Ship: built, not released yet** (23 Dec 2026).
-   - One `.deb` for Ubuntu 24.04, Ubuntu 26.04 and Debian 13, about 22 MB. It carries our own GTK in `/opt/spaceherd-native` and installs the AppArmor profile. All tests pass with the installed package on all three (ARM64 containers).
+   - One `.deb` for Ubuntu 24.04, Ubuntu 26.04 and Debian 13, about 22 MB. It carries our own GTK in `/opt/spaceherd` and installs the AppArmor profile. All tests pass with the installed package on all three (ARM64 containers).
    - A `.dmg` for macOS 14 and later, about 20 MB, for Apple silicon and Intel.
    - Updates from the menu, signed with the existing key. On macOS the app replaces itself; on Linux `apt` installs the new `.deb` after a password prompt. The same code does both, in the shared core.
-   - The released app is called "Spaceherd Native", with its own ID, so it can be installed beside the Electron app until it replaces it.
-   - CI builds and tests every push to `main`. A `native-v…` tag publishes a pre-release, which the Electron app's updater doesn't see.
+   - It replaces the Electron app (decided 28 Dec 2026): it is called Spaceherd, and has the same app ID, package name and `v…` tags. On macOS the Electron app updates straight to it; a `.deb` upgrades with `apt`; the AppImage has no successor.
+   - CI builds and tests every push to `main`, on macOS 26, Ubuntu 24.04 and 26.04 and Debian 13. A `v…` tag publishes a release.
+   - Next: remove the Electron code from `src/` once a release has proven itself.
    - No AppImage: it would have to bring WebKitGTK itself, which looks for its helper programs in fixed places, and it can't install the AppArmor profile.
 
 ## Risks
