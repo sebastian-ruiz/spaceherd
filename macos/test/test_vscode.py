@@ -87,11 +87,18 @@ try:
     app.herdr('workspace', 'create', '--cwd', app.path('home/other'), '--focus')
     check('a space without VS Code gives herdr the window', app.wait(lambda: not app.state()['open'], 5))
     check('and the keyboard', app.state()['focus'] == 'herdr', app.state()['focus'])
+    check('and dragged files, over the hidden VS Code too', app.call('drag_target', x=0.8) == 'herdr', app.call('drag_target', x=0.8))
     app.key('e', 'ctrl', 'cmd')
     check('Ctrl+Cmd+E turns it on there', app.wait(lambda: len(app.state()['views']) == 2, 5), app.state())
     check('it loads', app.wait(lambda: app.js(READY) is True and 'other' in app.state()['active'], 30))
     first = json.loads(app.herdr('workspace', 'list'))
     ids = [w['workspace_id'] for w in (first.get('result') or first)['workspaces']]
+    target = lambda x: app.call('drag_target', x=x)
+    check('a dragged file goes to the VS Code that shows', target(0.8) == f'local:{ids[1]}', target(0.8))
+    app.herdr('workspace', 'focus', ids[0])
+    app.wait(lambda: 'home%2Fproj' in app.state()['active'], 5)
+    check('also to an older one', target(0.8) == f'local:{ids[0]}', (target(0.8), ids))
+    check('and to herdr on its side', target(0.2) == 'herdr', target(0.2))
     times = []
     for i in range(6):
         app.herdr('workspace', 'focus', ids[i % 2])

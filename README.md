@@ -77,6 +77,7 @@ running `herdr` in any terminal. Closing the app detaches; agents keep running.
 | Ctrl+Cmd+E | VS Code for this space, on or off |
 | Cmd+click in herdr | Open the URL (browser) or file path (this space's VS Code) under the pointer |
 | Drag a file from VS Code into herdr | Paste its path into the focused pane |
+| Drag images from this computer into herdr | Paste their paths; for an SSH machine, herdr copies them there first |
 | Cmd+← / Cmd+→ in herdr | Start / end of the line (sends Ctrl+A / Ctrl+E) |
 | Option+← / Option+→ in herdr | One word back / forward (sends Esc b / Esc f) |
 | Cmd+Backspace in herdr | Delete to the start of the line (sends Ctrl+U) |

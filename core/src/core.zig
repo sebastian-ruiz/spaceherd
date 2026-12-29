@@ -741,14 +741,21 @@ pub const Core = struct {
         try c.openFile(a, r.space.key, link);
     }
 
-    /// The text to paste for files dropped on herdr. Files from VS Code are on
-    /// the machine herdr is showing; files from outside are on this one, so
-    /// for an SSH machine their paths stay absolute.
-    pub fn drop(c: *Core, a: Allocator, resources: []const u8, fallback: []const u8, files: []const []const u8) ![]const u8 {
+    /// What to paste for files dropped on herdr, one paste each. Files from VS
+    /// Code are on the machine herdr is showing; files from outside are on this
+    /// one. For an SSH machine herdr copies an image there and pastes its path
+    /// on that machine, but only when a paste is one path and nothing else.
+    pub fn drop(c: *Core, a: Allocator, resources: []const u8, fallback: []const u8, files: []const []const u8) ![]const []const u8 {
         const m = c.activeMachine();
-        const same = files.len == 0 or m == null or !m.?.ssh;
-        const cwd = if (same and m != null) paneFolder(m.?.focusedPane()) else null;
-        return text.dropText(a, resources, fallback, files, cwd, if (m) |x| x.home else null);
+        var pastes: std.ArrayList([]const u8) = .empty;
+        if (files.len > 0 and m != null and m.?.ssh) {
+            for (files) |f| try pastes.appendSlice(a, &.{ try text.escapePath(a, f), " " });
+            return pastes.items;
+        }
+        const cwd = if (m) |x| paneFolder(x.focusedPane()) else null;
+        const all = try text.dropText(a, resources, fallback, files, cwd, if (m) |x| x.home else null);
+        if (all.len > 0) try pastes.append(a, all);
+        return pastes.items;
     }
 
     // Time

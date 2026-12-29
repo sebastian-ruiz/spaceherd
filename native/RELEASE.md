@@ -1,4 +1,12 @@
-**Spaceherd is now a native app.** It replaces the Electron version: herdr runs in Ghostty's own terminal, and VS Code in
+## Fixed in 0.2.1
+
+- Images dropped on herdr in a space on an SSH machine are copied to that machine, and the pane gets their path there. It
+  got the path on this computer. Other kinds of files still aren't copied.
+- macOS: files dropped on VS Code go to the VS Code you see. They could go to a hidden one of another space.
+
+## Since 0.2.0: a native app
+
+Spaceherd is now a native app. It replaces the Electron version: herdr runs in Ghostty's own terminal, and VS Code in
 the system's web engine. The download is about 20 MB instead of 130 MB.
 
 ## Install

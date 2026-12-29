@@ -165,7 +165,8 @@ export fn spaceherd_drop(r: *Runtime, resources: ?[*:0]const u8, fallback: ?[*:0
     }
     r.lock();
     defer r.unlock();
-    return give(r.core.drop(a, span(resources), span(fallback), list) catch return null);
+    const pastes = r.core.drop(a, span(resources), span(fallback), list) catch return null;
+    return give(json.write(a, pastes) catch return null);
 }
 
 export fn spaceherd_code_command(r: *Runtime, install: bool) void {

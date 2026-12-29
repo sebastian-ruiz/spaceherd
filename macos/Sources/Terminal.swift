@@ -571,10 +571,10 @@ final class TerminalView: NSView, NSTextInputClient {
   /// Files become paths for the focused pane.
   func drop(_ pasteboard: NSPasteboard, fromVSCode: Bool) -> Bool {
     let files = fromVSCode ? [] : (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []).map(\.path)
-    let text = core.drop(resources: fromVSCode ? app.codeViews.dragged : nil, text: pasteboard.string(forType: .string), files: files)
-    if text.isEmpty { return false }
+    let pastes = core.drop(resources: fromVSCode ? app.codeViews.dragged : nil, text: pasteboard.string(forType: .string), files: files)
+    if pastes.isEmpty { return false }
     window?.makeFirstResponder(self)
-    paste(text: text)
+    pastes.forEach(paste(text:))
     return true
   }
 

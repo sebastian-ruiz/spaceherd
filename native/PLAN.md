@@ -50,7 +50,7 @@
    - Ubuntu 23.10 and later block WebKit's sandbox for programs without an AppArmor profile, which would end the whole app. The app now checks first and says what to do, and the build writes a profile like the ones Ubuntu ships for its own WebKit apps. The `.deb` has to install it.
    - herdr starts directly rather than through a shell: for a shell command on Linux, Ghostty 1.4.0 reads memory it already freed.
    - Still open: a real desktop with a GPU, x86-64, the AppArmor profile, a real input method, real notifications and the dock's count, a real SSH machine, and typing right after dragging a file from VS Code on Wayland (the test compositor keeps the keyboard until the next click).
-6. **Ship: built, not released yet** (23 Dec 2026).
+6. **Ship: done** (0.2.0 released 28 Dec 2026).
    - One `.deb` for Ubuntu 24.04, Ubuntu 26.04 and Debian 13, about 22 MB. It carries our own GTK in `/opt/spaceherd` and installs the AppArmor profile. All tests pass with the installed package on all three (ARM64 containers).
    - A `.dmg` for macOS 14 and later, about 20 MB, for Apple silicon and Intel.
    - Updates from the menu, signed with the existing key. On macOS the app replaces itself; on Linux `apt` installs the new `.deb` after a password prompt. The same code does both, in the shared core.

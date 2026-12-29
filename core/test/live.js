@@ -132,7 +132,7 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
   send('title thismac: one');
   await expect('settles on the space, closed', { event: 'title', title: 'one — local' });
   send(`drop ${fs.realpathSync(p('l/proj'))}/a b`);
-  await expect('drops a file as a path in the pane\'s folder', { event: 'text', text: "'a b' " });
+  await expect('drops a file as a path in the pane\'s folder', { 0: "'a b' ", length: 1 });
   send('toggle');
   await expect('opens', { event: 'layout', open: true });
   const show = await expect('shows VS Code once its server answers', { event: 'show', key: `local:${id(one)}` });
@@ -163,6 +163,9 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
   // The SSH machine, whose hostname and lack of `code` are learned over SSH.
   send('title RemoteBox: far');
   await expect('switches to the SSH machine', { event: 'title', title: 'far — box' });
+  // herdr copies an image to the machine if its path is all there is in a paste.
+  send("drop /pics/it's (1) é.png");
+  await expect('a file dropped there is a paste of its own', { 0: "/pics/it\\'s\\ \\(1\\)\\ é.png", 1: ' ', length: 2 });
   send('toggle');
   const page = await expect('says `code` is missing there', { event: 'message', text: /`missingcode` isn't installed on me@remote/ });
   check('with a button', page.button?.link === 'spaceherd://download-code-cli', page);

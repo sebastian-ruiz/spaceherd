@@ -57,8 +57,8 @@ void spaceherd_open_link(spaceherd_t, const char *text);
 void spaceherd_message_link(spaceherd_t, const char *link);
 void spaceherd_view_closed(spaceherd_t, const char *key);
 void spaceherd_activate(spaceherd_t, const char *machine, const char *workspace);
-// The text to paste for a drop: VS Code's "ResourceURLs" JSON, plain text, or
-// local files.
+// The texts to paste for a drop of VS Code's "ResourceURLs" JSON, plain text, or
+// local files: a JSON array, to paste one by one.
 char *spaceherd_drop(spaceherd_t, const char *resources, const char *text, const char *const *files, size_t count);
 // Adds or removes the `code` function in shell files on every machine.
 void spaceherd_code_command(spaceherd_t, bool install);

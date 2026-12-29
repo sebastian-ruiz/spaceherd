@@ -140,14 +140,22 @@ final class CodeViews: NSView, WKUIDelegate, WKNavigationDelegate, WKScriptMessa
   func hide() {
     leaveActive()
     activeKey = nil
-    for v in subviews { v.isHidden = true }
+    subviews.forEach(putAway)
   }
 
   private func bringForward(_ view: NSView) {
     let hadFocus = hasFocus
+    view.frame = bounds
     view.isHidden = false
-    for v in subviews where v !== view { v.isHidden = true }
+    for v in subviews where v !== view { putAway(v) }
     if hadFocus { window?.makeFirstResponder(view) }
+  }
+
+  /// Out of the window too: WebKit takes files dragged over a view even when
+  /// it's hidden, so they went to the newest view instead of the one on screen.
+  private func putAway(_ view: NSView) {
+    view.isHidden = true
+    view.frame.origin.x = 100_000
   }
 
   var hasFocus: Bool { (window?.firstResponder as? NSView)?.isDescendant(of: self) == true }

@@ -69,6 +69,13 @@ private func handle(_ r: [String: Any], _ done: @escaping (Any) -> Void) {
     if let files = r["files"] as? [String] { board.writeObjects(files.map { URL(fileURLWithPath: $0) as NSURL }) }
     if let text = r["text"] as? String { board.setString(text, forType: .string) }
     done(terminal.drop(board, fromVSCode: r["vscode"] as? Bool ?? false))
+  case "drag_target": // what AppKit would give a file dragged to this part of the window's width
+    let types: NSSet = [NSPasteboard.PasteboardType.fileURL.rawValue], root = window.contentView!.superview!
+    var point = NSPoint(x: root.bounds.width * (r["x"] as! Double), y: root.bounds.height / 2)
+    let find = NSSelectorFromString("_hitTest:dragTypes:")
+    typealias Find = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<NSPoint>, NSSet) -> NSView?
+    let view = unsafeBitCast(root.method(for: find), to: Find.self)(root, find, &point, types)
+    done(view === terminal ? "herdr" : app.codeViews.keys.first { app.codeViews.view($0) === view } ?? "\(view.map { "\($0)" } ?? "nothing")")
   case "menu":
     for m in NSApp.mainMenu!.items.compactMap(\.submenu) {
       m.update()

@@ -874,14 +874,14 @@ pub fn drop(from_vscode: bool, text: []const u8, files: []const []const u8) bool
     var arena: std.heap.ArenaAllocator = .init(gpa);
     defer arena.deinit();
     const resources: []const u8 = if (from_vscode) code_views.dragged orelse "" else "";
-    const pasted = pasted: {
+    const pastes = pastes: {
         r.lock();
         defer r.unlock();
-        break :pasted r.core.drop(arena.allocator(), resources, text, if (from_vscode) &.{} else files) catch return false;
+        break :pastes r.core.drop(arena.allocator(), resources, text, if (from_vscode) &.{} else files) catch return false;
     };
-    if (pasted.len == 0) return false;
+    if (pastes.len == 0) return false;
     focusTerminal();
-    c.textCallback(pasted) catch |err| log.warn("drop: {t}", .{err});
+    for (pastes) |p| c.textCallback(p) catch |err| log.warn("drop: {t}", .{err});
     return true;
 }
 

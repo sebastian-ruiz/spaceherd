@@ -75,11 +75,12 @@ final class Core: @unchecked Sendable {
   func restartToUpdate() { spaceherd_restart_to_update(handle) }
   var findSequence: String? { Core.take(spaceherd_find_sequence(handle)) }
 
-  func drop(resources: String?, text: String?, files: [String]) -> String {
+  func drop(resources: String?, text: String?, files: [String]) -> [String] {
     let c = files.map { strdup($0) }
     defer { c.forEach { Darwin.free($0) } }
     let list = c.map { UnsafePointer($0) }
-    return Core.take(spaceherd_drop(handle, resources, text, list, list.count)) ?? ""
+    let pastes = Core.take(spaceherd_drop(handle, resources, text, list, list.count)) ?? "[]"
+    return (try? JSONDecoder().decode([String].self, from: Data(pastes.utf8))) ?? []
   }
 
   static func forwardsToVSCode(_ e: NSEvent) -> Bool {

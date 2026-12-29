@@ -264,10 +264,25 @@ fn relativeTo(arena: Allocator, cwd: ?[]const u8, file: []const u8) ![]const u8 
     return file;
 }
 
+fn isPlain(c: u8) bool {
+    return std.ascii.isAlphanumeric(c) or mem.indexOfScalar(u8, "_@%+=:,./-", c) != null;
+}
+
+/// Backslashes before what the shell would split or expand, as terminals write
+/// a dropped file. herdr reads these; it doesn't know a quote inside quotes.
+pub fn escapePath(arena: Allocator, p: []const u8) ![]const u8 {
+    var out: std.ArrayList(u8) = .empty;
+    for (p) |c| {
+        if (!isPlain(c) and c < 0x80) try out.append(arena, '\\');
+        try out.append(arena, c);
+    }
+    return out.items;
+}
+
 /// Single quotes when the shell would split or expand the path.
 fn quote(arena: Allocator, p: []const u8) ![]const u8 {
     const plain = for (p) |c| {
-        if (!std.ascii.isAlphanumeric(c) and mem.indexOfScalar(u8, "_@%+=:,./-", c) == null) break false;
+        if (!isPlain(c)) break false;
     } else p.len > 0;
     if (plain) return p;
     return mem.concat(arena, u8, &.{ "'", try mem.replaceOwned(u8, arena, p, "'", "'\\''"), "'" });
