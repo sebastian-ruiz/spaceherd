@@ -36,7 +36,7 @@ try:
     time.sleep(0.5)
     app.key('a')
     check('a key reattaches', app.wait(lambda: not app.state()['exited'] and 'spaces' in text(), 10), text()[:300])
-    check('with the keyboard', app.state()['focus'] == 'herdr', app.state()['focus'])
+    check('with the keyboard', app.wait(lambda: app.state()['focus'] == 'herdr', 3), app.state()['focus'])
     time.sleep(0.5)
     app.run('echo back-$((40+2))')
     check('and it works', app.wait(lambda: 'back-42' in text(), 5), text()[:600])

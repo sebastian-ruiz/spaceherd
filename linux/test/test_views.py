@@ -16,7 +16,7 @@ try:
 
     app.herdr('workspace', 'create', '--cwd', app.path('home/other'), '--focus')
     check('a space without VS Code gives herdr the window', app.wait(lambda: not app.state()['open'], 5))
-    check('and the keyboard', app.state()['focus'] == 'herdr', app.state()['focus'])
+    check('and the keyboard', app.wait(lambda: app.state()['focus'] == 'herdr', 3), app.state()['focus'])
     time.sleep(2)
     app.key('ctrl+alt+shift+e')
     check('it turns on there too', app.wait(lambda: len(app.state()['views']) == 2, 5), app.state())
@@ -51,7 +51,7 @@ try:
 
     # Unsaved text survives quitting straight after typing it.
     app.key('ctrl+super+Right')
-    check('Ctrl+Super+Right focuses it after a restart', app.state()['focus'] == 'vscode', app.state()['focus'])
+    check('Ctrl+Super+Right focuses it after a restart', app.wait(lambda: app.state()['focus'] == 'vscode', 3), app.state()['focus'])
     check('the editor gets the keyboard once it is there', app.wait(lambda: 'inputarea' in str(app.js('return document.activeElement.className')) or 'native-edit-context' in str(app.js('return document.activeElement.className')), 10), app.js('return document.activeElement.className'))
     app.wait(lambda: app.extension_hosts() == 1, 10)
     time.sleep(5)

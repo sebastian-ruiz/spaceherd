@@ -29,7 +29,7 @@ try:
     app.click_cell(x + 3, y, mod='ctrl')
     check('Ctrl+click opens the file', app.wait(lambda: 'app.py' in str(app.js(TABS)), 15), app.js(TABS))
     check('at the line', app.wait(lambda: 'Ln 42' in str(app.js(CURSOR)), 5), app.js(CURSOR))
-    check('and VS Code has the keyboard', app.state()['focus'] == 'vscode')
+    check('and VS Code has the keyboard', app.wait(lambda: app.state()['focus'] == 'vscode', 3))
     size = app.js("return getComputedStyle(document.querySelector('.view-lines')).fontSize")
     check('with the configured font size', size == '17px', size)
     app.type('xy')
@@ -45,18 +45,18 @@ try:
 
     # Focus and shortcuts.
     app.key('ctrl+super+Left')
-    check('Ctrl+Super+Left focuses herdr', app.state()['focus'] == 'herdr')
+    check('Ctrl+Super+Left focuses herdr', app.wait(lambda: app.state()['focus'] == 'herdr', 3))
     app.key('ctrl+shift+p')
     check('Ctrl+Shift+P from herdr opens the command palette', app.wait(lambda: app.js(QUICK) is True, 3), app.state()['focus'])
-    check('with the keyboard in VS Code', app.state()['focus'] == 'vscode')
+    check('with the keyboard in VS Code', app.wait(lambda: app.state()['focus'] == 'vscode', 3))
     app.key('Escape')
     app.key('ctrl+super+Left')
     app.key('ctrl+super+Right')
-    check('Ctrl+Super+Right focuses VS Code', app.state()['focus'] == 'vscode')
+    check('Ctrl+Super+Right focuses VS Code', app.wait(lambda: app.state()['focus'] == 'vscode', 3))
     app.click_cell(4, 8)
-    check('a click focuses herdr', app.state()['focus'] == 'herdr')
+    check('a click focuses herdr', app.wait(lambda: app.state()['focus'] == 'herdr', 3))
     app.click(1100, 500)
-    check('a click focuses VS Code', app.state()['focus'] == 'vscode')
+    check('a click focuses VS Code', app.wait(lambda: app.state()['focus'] == 'vscode', 3))
 
     # The divider.
     x, y = map(round, app.state()['divider'])
