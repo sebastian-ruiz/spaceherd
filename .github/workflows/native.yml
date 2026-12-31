@@ -68,10 +68,13 @@ jobs:
         run: ./macos/build.sh release && ./macos/build.sh test && ./macos/package.sh
       - name: Test the core
         run: npm ci --ignore-scripts --no-audit --no-fund && cd core && zig build test
+      # Two VS Codes at once are too much for this computer.
       - name: Test the app
-        run: ./macos/test.sh
+        run: ./macos/test.sh herdr vscode updates && ./macos/test.sh folder
       - name: Test the Intel half with Rosetta
-        run: RUN_WITH='arch -x86_64' ./macos/test.sh
+        run: |
+          export RUN_WITH='arch -x86_64'
+          ./macos/test.sh herdr vscode updates && ./macos/test.sh folder
       - uses: actions/upload-artifact@v7
         with:
           name: native-mac
