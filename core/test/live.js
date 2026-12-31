@@ -147,7 +147,18 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
   herdr('l', 'workspace', 'focus', id(two));
   await expect('follows herdr to another space', { event: 'title', title: 'two — local' });
   herdr('l', 'workspace', 'focus', id(one));
-  await expect('and back to the live view', { event: 'show', key: `local:${id(one)}` });
+  const back = await expect('and back to the live view', { event: 'show', key: `local:${id(one)}` });
+
+  // As VS Code writes the URL when it opens a folder.
+  const opened = `http://127.0.0.1:${local}/?folder=${p('l')}/x%20y%2Bz`, kept = `http://127.0.0.1:${local}/?${new URLSearchParams({ folder: `${p('l')}/x y+z`, tkn: token })}`;
+  send(`view_moved local:${id(one)} ${back.url} ${opened}`);
+  await expect('a folder opened in VS Code becomes the space\'s', { event: 'view_url', key: `local:${id(one)}`, url: kept });
+  send(`view_moved local:${id(one)} ${back.url} http://127.0.0.1:${local}/?folder=/late`);
+  send(`view_moved local:${id(one)} ${kept} http://127.0.0.1:${local}/?ew=true`);
+  herdr('l', 'workspace', 'focus', id(two));
+  await expect('it leaves that space', { event: 'title', title: 'two — local' });
+  herdr('l', 'workspace', 'focus', id(one));
+  await expect('and comes back to that folder', { event: 'show', key: `local:${id(one)}`, url: kept });
 
   // The real `spaceherd open`, as from a pane of the other space.
   write(p('l/other/a file.txt'), 'x');

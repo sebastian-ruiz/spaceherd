@@ -28,6 +28,7 @@ const empty_page = "about:blank";
 pub const Entry = struct {
     key: [:0]u8,
     machine: [:0]u8,
+    /// Loaded again when the page fails or ends.
     url: [:0]u8,
     view: *webkit.WebView,
     last_used: i64,
@@ -278,6 +279,14 @@ pub fn show(key: []const u8, machine: []const u8, url: []const u8) !void {
     }
 }
 
+/// The space's folder changed in the view itself.
+pub fn setUrl(key: []const u8, url: []const u8) !void {
+    const e = entryFor(key) orelse return;
+    const copy = try gpa.dupeSentinel(u8, url, 0);
+    gpa.free(e.url);
+    e.url = copy;
+}
+
 /// WebKit ends the whole app when it can't start its sandbox, so try first.
 fn sandboxWorks() bool {
     const once = struct {
@@ -520,6 +529,7 @@ fn loadChanged(view: *webkit.WebView, event: c_int, e: *Entry) callconv(.c) void
         if (std.mem.eql(u8, std.mem.span(uri), empty_page)) _ = glib.idleAdd(&closeTimeout, e.ref());
         return;
     }
+    if (!e.preparing) if (view.getUri()) |uri| app.viewMoved(e.key, e.url, std.mem.span(uri));
     if (!hasSettings()) return;
     if (e.preparing) {
         e.preparing = false;

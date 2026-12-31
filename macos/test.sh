@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 jobs=()
-for t in ${@:-herdr vscode updates}; do python3 test/test_$t.py > "$out/$t" 2>&1 & jobs+=($!); done
+for t in ${@:-herdr vscode folder updates}; do python3 test/test_$t.py > "$out/$t" 2>&1 & jobs+=($!); done
 code=0
 for j in "${jobs[@]}"; do wait "$j" || code=1; done
 for f in "$out"/*; do

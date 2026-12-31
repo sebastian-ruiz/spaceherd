@@ -118,6 +118,22 @@ pub fn vscodeUrl(arena: Allocator, port: i64, folder: []const u8, token: []const
     return w.written();
 }
 
+/// The folder in such a URL, also as VS Code writes it when it opens another.
+/// Null without one, e.g. for a workspace file or an empty window.
+pub fn urlFolder(arena: Allocator, url: []const u8) !?[]const u8 {
+    const start = (mem.indexOfScalar(u8, url, '?') orelse return null) + 1;
+    const end = mem.indexOfScalarPos(u8, url, start, '#') orelse url.len;
+    var it = mem.splitScalar(u8, url[start..end], '&');
+    while (it.next()) |field| {
+        if (!mem.startsWith(u8, field, "folder=")) continue;
+        const value = try arena.dupe(u8, field["folder=".len..]);
+        mem.replaceScalar(u8, value, '+', ' ');
+        const folder = std.Uri.percentDecodeInPlace(value);
+        return if (mem.startsWith(u8, folder, "/")) folder else null;
+    }
+    return null;
+}
+
 /// As path.posix.normalize.
 pub fn normalize(arena: Allocator, path: []const u8) ![]const u8 {
     if (path.len == 0) return ".";

@@ -26,7 +26,9 @@ private final class Page: WKWebView {
 
 final class CodeViews: NSView, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKDownloadDelegate {
   private final class Entry {
-    let key: String, machine: String, url: String, view: WKWebView
+    let key: String, machine: String, view: WKWebView
+    /// Loaded again when the page fails or ends.
+    var url: String
     var lastUsed = Date()
     var closing: [() -> Void]?
     var force = false
@@ -128,6 +130,9 @@ final class CodeViews: NSView, WKUIDelegate, WKNavigationDelegate, WKScriptMessa
     let others = entries.values.filter { $0.key != key && $0.closing == nil }.sorted { $0.lastUsed < $1.lastUsed }
     for old in others.prefix(max(0, others.count + 1 - maxLive)) { close(old.key) }
   }
+
+  /// The space's folder changed in the view itself.
+  func setURL(_ url: String, of key: String) { entries[key]?.url = url }
 
   func show(message text: String, detail: String?, button: (label: String, link: String)?) {
     message.show(text, detail, button)
@@ -240,6 +245,7 @@ final class CodeViews: NSView, WKUIDelegate, WKNavigationDelegate, WKScriptMessa
       if view.url?.absoluteString == "about:blank" { closed(e) }
       return
     }
+    if !e.preparing, let url = view.url?.absoluteString { core.viewMoved(e.key, from: e.url, to: url) }
     let settings = core.section("vscodeUserSettings")
     if settings.isEmpty { return }
     if e.preparing {

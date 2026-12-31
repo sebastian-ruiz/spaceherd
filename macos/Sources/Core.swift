@@ -66,6 +66,7 @@ final class Core: @unchecked Sendable {
   func openLink(_ text: String) { spaceherd_open_link(handle, text) }
   func messageLink(_ link: String) { spaceherd_message_link(handle, link) }
   func viewClosed(_ key: String) { spaceherd_view_closed(handle, key) }
+  func viewMoved(_ key: String, from: String, to: String) { spaceherd_view_moved(handle, key, from, to) }
   func activate(machine: String, workspace: String) { spaceherd_activate(handle, machine, workspace) }
   func codeCommand(install: Bool) { spaceherd_code_command(handle, install) }
   func startUpdates(url: String? = nil, key: String? = nil) {

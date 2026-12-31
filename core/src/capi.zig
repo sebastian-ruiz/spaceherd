@@ -149,6 +149,12 @@ export fn spaceherd_view_closed(r: *Runtime, key: [*:0]const u8) void {
     r.core.viewClosed(span(key));
 }
 
+export fn spaceherd_view_moved(r: *Runtime, key: [*:0]const u8, from: [*:0]const u8, to: [*:0]const u8) void {
+    r.lock();
+    defer r.unlock();
+    check(r.core.viewMoved(span(key), span(from), span(to)));
+}
+
 export fn spaceherd_activate(r: *Runtime, machine: [*:0]const u8, workspace: [*:0]const u8) void {
     r.lock();
     defer r.unlock();

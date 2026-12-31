@@ -6,7 +6,7 @@
 cd "$(dirname "$0")"
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 jobs=()
-for t in ${@:-herdr spaces vscode views updates}; do
+for t in ${@:-herdr spaces vscode views folder updates}; do
   for w in 0 1; do
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-10}" ]; do sleep 0.2; done
     WAYLAND=$w python3 test/test_$t.py > "$out/$t-$w" 2>&1 & jobs+=($!)

@@ -665,6 +665,28 @@ pub const Core = struct {
         });
     }
 
+    /// A space's view went from one URL to another. When that's another folder,
+    /// opened in VS Code itself, the space keeps it. Not when the view was at
+    /// an older folder than the space's, or one from folderOverrides.
+    pub fn viewMoved(c: *Core, key: []const u8, from: []const u8, to: []const u8) !void {
+        var arena: std.heap.ArenaAllocator = .init(c.gpa);
+        defer arena.deinit();
+        const a = arena.allocator();
+        const old = try text.urlFolder(a, from) orelse return;
+        const new = try text.urlFolder(a, to) orelse return;
+        if (mem.eql(u8, old, new)) return;
+        const pinned = c.state.get("pinnedFolders", key) orelse return;
+        if (pinned != .string or !mem.eql(u8, pinned.string, old)) return;
+        const m = for (c.machines.items) |m| {
+            if (key.len > m.id.len and key[m.id.len] == ':' and mem.startsWith(u8, key, m.id)) break m;
+        } else return;
+        // The view is there already, so nothing is to be shown again.
+        const shown = if (c.current) |id| mem.eql(u8, id, try std.fmt.allocPrint(a, "{s}|{s}", .{ key, old })) else false;
+        try c.state.set("pinnedFolders", key, .{ .string = new });
+        if (shown) try replace(c.gpa, &c.current, try std.fmt.allocPrint(a, "{s}|{s}", .{ key, new }));
+        try c.emit(.{ .event = "view_url", .key = key, .url = try text.vscodeUrl(a, m.port, new, m.token orelse "") });
+    }
+
     /// The app closed a space's view, e.g. because it was idle.
     pub fn viewClosed(c: *Core, key: []const u8) void {
         const kv = c.live.fetchOrderedRemove(key) orelse return;

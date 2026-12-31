@@ -211,6 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
       let b = e["button"] as? Core.Object
       codeViews.show(message: s("text"), detail: e["detail"] as? String, button: b.map { ($0["label"] as? String ?? "", $0["link"] as? String ?? "") })
     case "show": codeViews.show(key: s("key"), machine: s("machine"), url: s("url"))
+    case "view_url": codeViews.setURL(s("url"), of: s("key"))
     case "close": codeViews.close(s("key"))
     case "open_file":
       let key = s("key")

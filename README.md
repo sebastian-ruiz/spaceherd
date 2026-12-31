@@ -146,9 +146,10 @@ open editors and layout are kept per client, so those don't follow you.
   Switching between a space with VS Code and one without resizes herdr, so
   the programs in its panes redraw.
 - **Which folder:** the focused pane's working directory when you turn VS
-  Code on, pinned, so a later `cd` doesn't move VS Code. *View → Pin VS Code
-  Folder to Focused Pane* re-pins it. `folderOverrides` in the config wins
-  over both.
+  Code on, pinned, so a later `cd` doesn't move VS Code. Opening another
+  folder in VS Code (*File → Open Folder…*) pins that one instead. *View →
+  Pin VS Code Folder to Focused Pane* goes back to the pane's. So does turning
+  VS Code off and on. `folderOverrides` in the config wins over all of them.
 - **VS Code:** one `code serve-web` per machine on a fixed port, and one
   web view per space. Views stay loaded while hidden, so switching back is
   instant. The `maxLiveViews` most recently used views are kept, and views

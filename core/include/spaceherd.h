@@ -5,6 +5,7 @@
 //   message {text, detail?, button?{label, link}}   a page instead of VS Code
 //   show {key, machine, url}       bring the space's view forward; the first
 //                                  time, create it with this URL
+//   view_url {key, url}            the URL to load the view with from now on
 //   close {key}                    destroy the space's view
 //   open_file {key, target}        "/path:line:column" for VS Code's Quick Open
 //   open_url {url}                 in the browser
@@ -56,6 +57,9 @@ void spaceherd_repin(spaceherd_t);
 void spaceherd_open_link(spaceherd_t, const char *text);
 void spaceherd_message_link(spaceherd_t, const char *link);
 void spaceherd_view_closed(spaceherd_t, const char *key);
+// A page of the space's view loaded: `from` is the URL the view was last given,
+// `to` the page's. A folder opened in VS Code becomes the space's.
+void spaceherd_view_moved(spaceherd_t, const char *key, const char *from, const char *to);
 void spaceherd_activate(spaceherd_t, const char *machine, const char *workspace);
 // The texts to paste for a drop of VS Code's "ResourceURLs" JSON, plain text, or
 // local files: a JSON array, to paste one by one.

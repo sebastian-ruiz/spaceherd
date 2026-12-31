@@ -494,7 +494,7 @@ fn readEvents(_: ?*anyopaque) callconv(.c) c_int {
 
 fn handle(a: std.mem.Allocator, e: json.Value) !void {
     if (quitting) return;
-    const Event = enum { layout, title, hide, message, show, close, open_file, open_url, notify, badge, bounce, code_command, update, update_message, quit };
+    const Event = enum { layout, title, hide, message, show, view_url, close, open_file, open_url, notify, badge, bounce, code_command, update, update_message, quit };
     const name = json.str(e, "event") orelse return;
     const s = struct {
         fn s(v: json.Value, key: []const u8) []const u8 {
@@ -517,6 +517,7 @@ fn handle(a: std.mem.Allocator, e: json.Value) !void {
             code_views.showMessage(s(e, "text"), json.str(e, "detail"), json.str(b, "label"), json.str(b, "link"));
         },
         .show => try code_views.show(s(e, "key"), s(e, "machine"), s(e, "url")),
+        .view_url => try code_views.setUrl(s(e, "key"), s(e, "url")),
         .close => code_views.closeKey(s(e, "key")),
         .open_file => {
             try code_views.open(s(e, "key"), s(e, "target"));
@@ -555,6 +556,12 @@ pub fn viewClosed(key: []const u8) void {
     r.lock();
     defer r.unlock();
     r.core.viewClosed(key);
+}
+pub fn viewMoved(key: []const u8, from: []const u8, to: []const u8) void {
+    const r = runtime orelse return;
+    r.lock();
+    defer r.unlock();
+    r.core.viewMoved(key, from, to) catch |err| log.warn("the folder opened in VS Code wasn't kept: {t}", .{err});
 }
 pub fn messageLink(link: []const u8) void {
     const r = runtime orelse return;

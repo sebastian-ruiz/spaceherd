@@ -36,6 +36,10 @@ int main(void) {
     else if (!strcmp(line, "link")) spaceherd_open_link(s, arg);
     else if (!strcmp(line, "message_link")) spaceherd_message_link(s, arg);
     else if (!strcmp(line, "view_closed")) spaceherd_view_closed(s, arg);
+    else if (!strcmp(line, "view_moved")) {
+      const char *key = strtok(arg, " "), *from = strtok(NULL, " "), *to = strtok(NULL, " ");
+      if (key && from && to) spaceherd_view_moved(s, key, from, to);
+    }
     else if (!strcmp(line, "code_command")) spaceherd_code_command(s, !strcmp(arg, "install"));
     else if (!strcmp(line, "osc")) spaceherd_osc(s, 9, arg);
     else if (!strcmp(line, "focus")) spaceherd_focus(s, !strcmp(arg, "1"));
