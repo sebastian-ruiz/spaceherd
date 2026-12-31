@@ -185,6 +185,10 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
   const far1 = await expect('and VS Code shows, over the forwarded port', { event: 'show', key: `box:${id(far)}` }, 15000);
   const remoteToken = fs.readFileSync(p('r/.config/spaceherd/vscode-token'), 'utf8').trim();
   check('with the machine\'s own token', far1.url?.includes(`:${forward}/`) && far1.url.includes(remoteToken) && remoteToken !== token, far1);
+  const farKept = `http://127.0.0.1:${forward}/?${new URLSearchParams({ folder: '/srv/other', tkn: remoteToken })}`;
+  send(`view_moved box:${id(far)} ${far1.url} http://127.0.0.1:${forward}/?folder=/srv/other`);
+  await expect('a folder opened in its VS Code becomes the space\'s too', { event: 'view_url', key: `box:${id(far)}`, url: farKept });
+  check('and is saved', JSON.parse(fs.readFileSync(p('l/.config/spaceherd/state.json'), 'utf8')).pinnedFolders[`box:${id(far)}`] === '/srv/other');
 
   // The connection drops.
   const pids = execFileSync('/bin/sh', ['-c', `pgrep -f '${p('bin')}/[s]sh.*exec' || true`], { encoding: 'utf8' }).trim().split('\n').filter(Boolean).map(Number);

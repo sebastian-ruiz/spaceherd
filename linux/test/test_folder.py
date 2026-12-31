@@ -7,6 +7,15 @@ from vscode import READY
 app = App(66)
 INPUT = "return document.querySelector('.quick-input-widget')?.offsetHeight ? document.querySelector('.quick-input-widget .quick-input-box input').value : null"
 ROW = "return document.querySelector('.quick-input-list .monaco-list-row')?.textContent || ''"
+# Why a page isn't ready. Two different start times mean that it keeps reloading.
+PAGE = """const t = (ms, p) => Promise.race([p, new Promise(r => setTimeout(() => r('no answer'), ms))]);
+return JSON.stringify({ started: Math.round(performance.timeOrigin), state: document.readyState, editor: !!document.querySelector('.monaco-workbench .part.editor'), scripts: document.scripts.length,
+  server: await t(3000, fetch('/version').then(r => r.status, String)), text: document.body?.innerText.slice(0, 200),
+  slow: performance.getEntriesByType('resource').filter(e => e.duration > 3000 || !e.responseEnd).map(e => e.name.slice(-60) + ' ' + Math.round(e.duration)).slice(0, 5) })"""
+def page():
+    first = app.js(PAGE)
+    time.sleep(1.5)
+    return folder(), app.state()['active'], first, app.js(PAGE)
 folder = lambda: parse_qs(urlparse(app.state()['active'] or '').query).get('folder', [''])[0].rstrip('/')
 try:
     check('starts', app.start())
@@ -31,7 +40,7 @@ try:
     fill(other + '/')
     time.sleep(1) # it lists the folder
     app.key('Return')
-    check('VS Code opens the other folder', app.wait(lambda: folder().endswith('home/other') and app.js(READY) is True, 30), (folder(), app.js(INPUT)))
+    check('VS Code opens the other folder', app.wait(lambda: folder().endswith('home/other') and app.js(READY) is True, 30), app.js(READY) is True or page())
     pinned = lambda: list(json.load(open(app.path('home/.config/spaceherd/state.json')))['pinnedFolders'].values())
     check('the space keeps it', app.wait(lambda: pinned()[0].rstrip('/').endswith('home/other'), 5), pinned())
     check('in the same view', len(app.state()['views']) == 1, app.state()['views'])
@@ -44,7 +53,7 @@ try:
     app.call('idle')
     check('the idle view closes', app.wait(lambda: not app.state()['views'], 10), app.state()['views'])
     app.herdr('workspace', 'focus', here)
-    check('coming back loads that folder', app.wait(lambda: app.state()['open'] and folder().endswith('home/other') and app.js(READY) is True, 30), folder())
+    check('coming back loads that folder', app.wait(lambda: app.state()['open'] and folder().endswith('home/other') and app.js(READY) is True, 30), app.js(READY) is True or page())
 
     # The menu still goes back to the pane's folder.
     time.sleep(2)
