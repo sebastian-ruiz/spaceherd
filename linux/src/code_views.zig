@@ -194,6 +194,9 @@ fn createView(e: *Entry) !void {
     settings.setClipboard(1);
     settings.setDeveloperExtras(1);
     settings.setOpenWindows(1); // links; windowOpened sends them to the browser
+    // A page kept for going back can hold on to VS Code's storage, and then the
+    // next one, for another folder, stays blank.
+    settings.setPageCache(0);
     // WebKitGTK 2.52 kills pages whose webviews use Web Locks (WebKit bug
     // 322329), also when this is turned off after the view is made.
     const features = webkit.Settings.allFeatures();

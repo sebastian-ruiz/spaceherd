@@ -91,6 +91,14 @@ final class CodeViews: NSView, WKUIDelegate, WKNavigationDelegate, WKScriptMessa
     c.websiteDataStore = store(machine)
     // VS Code looks for Safari in the user agent, to work around its quirks.
     c.applicationNameForUserAgent = "Version/18.6 Safari/605.1.15"
+    // A page kept for going back can hold on to VS Code's storage, and then the
+    // next one, for another folder, stays blank. There is no public setting.
+    let pageCache = NSSelectorFromString("_setUsesPageCache:")
+    if c.preferences.responds(to: pageCache) {
+      unsafeBitCast(c.preferences.method(for: pageCache), to: (@convention(c) (AnyObject, Selector, Bool) -> Void).self)(c.preferences, pageCache, false)
+    } else {
+      log("WebKit has no page cache setting")
+    }
     c.userContentController.add(self, name: "spaceherd")
     for script in [anchorScript, dragScript] {
       c.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))

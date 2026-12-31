@@ -67,7 +67,13 @@ jobs:
       - name: Build
         run: ./macos/build.sh release && ./macos/build.sh test && ./macos/package.sh
       - name: Test the core
-        run: npm ci --ignore-scripts --no-audit --no-fund && cd core && zig build test
+        run: |
+          set -o pipefail
+          npm ci --ignore-scripts --no-audit --no-fund && cd core
+          zig build test 2>&1 | tee "$RUNNER_TEMP/core.log" || {
+            echo "::error title=core::$(grep -v '^ok' "$RUNNER_TEMP/core.log" | cut -c1-400 | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          }
       # Two VS Codes at once are too much for this computer.
       - name: Test the app
         run: ./macos/test.sh herdr vscode updates && ./macos/test.sh folder

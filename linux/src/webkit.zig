@@ -21,6 +21,7 @@ pub const Settings = opaque {
     pub const setClipboard = webkit_settings_set_javascript_can_access_clipboard;
     pub const setOpenWindows = webkit_settings_set_javascript_can_open_windows_automatically;
     pub const setDeveloperExtras = webkit_settings_set_enable_developer_extras;
+    pub const setPageCache = webkit_settings_set_enable_page_cache;
     pub const allFeatures = webkit_settings_get_all_features;
     pub const setFeature = webkit_settings_set_feature_enabled;
 };
@@ -107,6 +108,7 @@ extern fn webkit_settings_new() *Settings;
 extern fn webkit_settings_set_javascript_can_access_clipboard(*Settings, c_int) void;
 extern fn webkit_settings_set_javascript_can_open_windows_automatically(*Settings, c_int) void;
 extern fn webkit_settings_set_enable_developer_extras(*Settings, c_int) void;
+extern fn webkit_settings_set_enable_page_cache(*Settings, c_int) void;
 extern fn webkit_settings_get_all_features() *FeatureList;
 extern fn webkit_settings_set_feature_enabled(*Settings, *Feature, c_int) void;
 extern fn webkit_feature_list_get_length(*FeatureList) usize;
