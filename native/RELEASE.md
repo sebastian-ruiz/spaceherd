@@ -1,3 +1,9 @@
+## New in 0.2.2
+
+- A space remembers the folder you open in its VS Code with *File → Open Folder*, and comes back to it later, also after
+  a restart. This works for spaces on SSH machines too. `.code-workspace` files aren't remembered.
+- Fixed: VS Code could stay blank after you opened another folder in it.
+
 ## Fixed in 0.2.1
 
 - Images dropped on herdr in a space on an SSH machine are copied to that machine, and the pane gets their path there. It
